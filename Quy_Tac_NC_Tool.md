@@ -71,15 +71,16 @@ Trong cùng một nhóm, các đối tượng khác nhau được cắt theo th�
 1. Vòng kín: đục tại đỉnh gần gốc (0, 0) nhất, cắt **ngược** chiều kim đồng hồ, **không có `G41`** (đục ngay đỉnh nên không có đường dẫn vào). Quy tắc này theo ca 26-061939 và áp dụng cho mọi vật liệu, mọi độ dày (đã sửa `Vi_Du_1.nc` cho khớp ngày 21-10-2026).
 2. Đường tròn đỏ: đục tại góc 225° (góc dưới trái), cắt `G02` một vòng ngay sau `M98P9017`, không có dòng `G01G41`. (Mẫu 26-064456T có dòng `G01G41` do nhầm, bạn đã xác nhận đúng là không có.)
 3. Đường hở: đục tại đầu chạm biên ngoài, kéo dài 3 mm **ngược chiều đoạn đầu của đường kegaki** (không theo pháp tuyến của biên; ca 26-062203 chạm cạnh vát, đoạn đầu nằm ngang nên đục tại (−2, 4)). Nếu kegaki vuông góc biên thì hai cách cho cùng kết quả. Đầu nằm trên cung bo góc của biên ngoài (cách cung dưới 0.001 mm) cũng tính là chạm biên (ca 26-063986: kegaki bắt đầu tại (0.268, 1) trên cung R2, đục tại (−2.732, 1)). Nếu không đầu nào chạm biên thì đục tại đầu gần gốc nhất. Dẫn vào bằng `G01` thường, không `G41`.
+   - **Cả hai đầu chạm biên (từ 28-11-2026, ca 26-069514):** đục ở đầu nằm trên **cạnh bao ngoài cùng của phôi** (x nhỏ nhất, x lớn nhất, y nhỏ nhất hoặc y lớn nhất), để đoạn kéo dài 3 mm đi ra hẳn ngoài phôi chứ không rơi vào rãnh khía. Ca 26-069514: kegaki từ (98, 16.75) trên cạnh trong của rãnh khía tới (98, 25) trên cạnh trên, đục tại (98, 28) rồi cắt xuống. Nếu cả hai đầu cùng nằm hoặc cùng không nằm trên cạnh bao thì chọn đầu có điểm đục gần gốc nhất.
 4. **Mọi kegaki, gồm đường thẳng, cung, vòng kín và đường tròn (từ 22-10-2026):** sau khi bật tia đánh dấu (`M98P9017`) không dùng bù dao `G41`. Dòng đầu tiên sau `M98P9017` là `G01` hoặc `G02` thường. Đã sửa `Vi_Du_1.nc` (1 khối) và `Vi_Du_2.nc` (3 khối).
 
 ### 4.2 Khe cắt (xanh lá)
 1. Đục tại đầu nằm ngoài chi tiết, cắt qua khe tới đầu kia, **không có `G41`** (từ 28-10-2026, theo ca 26-061922: sau `M98P9010` là `G01` thường). Nhiều khe thì chọn khe gần vị trí hiện tại nhất.
 
 ### 4.3 Lỗ
-1. **Điểm vào ưu tiên:** phần nhô nhỏ của lỗ, tức nửa tròn hoặc mũi nhọn lồi (tổng góc ≥ 150°), bán kính nhỏ nhất. Điểm vào là đỉnh của phần nhô.
+1. **Điểm vào ưu tiên:** phần nhô nhỏ của lỗ, tức nửa tròn (tổng góc ≥ 170°), bán kính nhỏ nhất. Điểm vào là đỉnh của phần nhô. Từ 28-11-2026 cung bo của đỉnh nhọn (tổng góc 150–170°) không còn tính là phần nhô (ca 26-069742: lỗ hình nêm, cung R3 ở đỉnh quét 162°, mẫu T vào giữa cạnh đáy). Trước đây ngưỡng là 150°.
 2. Nhiều phần nhô cùng bán kính: lỗ nằm ngang vào đầu trái. Lỗ nằm đứng: **lỗ không có joint** (rãnh ngắn, mục 5.1) vào đầu **trên** (ca 26-067424: rãnh đứng tâm-tâm 6 mm vào đầu trên, đục tại tâm cung trên); **lỗ có joint** vào đầu **thấp** (Vi_Du_1). Lỗ nằm ngang khi bề rộng ≥ bề cao, tính theo kích thước thật. Thứ tự các phần nhô theo bán kính rồi theo trục như trên, **không** theo hướng so với tâm lỗ (hướng trái, phải, dưới, trên chỉ dùng khi phải đổi vị trí do cách biên dạng khác < 3 mm).
-3. Lỗ hình tam giác (có 3 cạnh thẳng dài) vào giữa cạnh thẳng dài nhất.
+3. **Lỗ hình tam giác** (có 3 cạnh thẳng dài, kể cả có bo góc) **xét theo trục** (từ 28-11-2026, ca 26-069742): lỗ đứng (cao > rộng) vào giữa cạnh quay xuống dưới nhiều nhất (cạnh đáy); lỗ ngang hoặc vuông (rộng ≥ cao) vào giữa cạnh quay sang trái nhiều nhất. Hai cạnh quay như nhau thì lấy cạnh dài hơn. Ca 26-069742: lỗ nêm hẹp cao vào giữa cạnh đáy (339.982, 12); lỗ tam giác vuông 98 × 98 vào giữa cạnh huyền quay về trái (263.479, 63.369). Trước đây quy tắc là "giữa cạnh thẳng dài nhất".
 4. **Lỗ không có phần nhô (chữ nhật, chữ nhật bo góc, vuông) xét theo trục trước:** lỗ ngang hoặc vuông (rộng ≥ cao) vào giữa cạnh trái; lỗ đứng (cao > rộng) vào giữa cạnh đáy. Thứ tự trái, phải, đáy, đỉnh ở mục 5 chỉ dùng để chọn vị trí khác khi vị trí theo trục cách biên dạng khác ≤ 3 mm.
 5. **Điểm vào không bao giờ trùng đỉnh hoặc đầu đoạn:** nếu trùng (kể cả lệch dưới 0.001 mm do DXF) thì dời sang giữa cạnh. Không xuất đoạn cung dài 0. Sai số vị trí trái nhất hoặc thấp nhất khi so điểm vào là 0.01 mm.
 6. **Lỗ nghiêng (ca 26-062754, 26-065394):** lỗ toàn cạnh thẳng, không cạnh nào song song Ox hoặc Oy, không có phần nhô nhỏ và không phải tam giác (ví dụ hình chữ nhật xoay). Vào giữa **cạnh ngắn nhất** (sai số 0.01 mm); các cạnh ngắn bằng nhau thì lấy cạnh thấp nhất (trung điểm có Y nhỏ nhất). Đục vào trong lỗ vuông góc với cạnh đó. Trước 03-11-2026 quy tắc là "cạnh xuất phát từ đỉnh thấp nhất", trùng với quy tắc này ở ca 26-062754 nhưng sai ở ca 26-065394.
@@ -202,6 +203,8 @@ NC của phần mềm khớp từng dòng với các ví dụ sau (trừ dòng t
 | Vi_Du_25 (26-068007) | SS dày 6, phôi cạnh trái xiên + cung lớn, đục ở cạnh đáy 40 mm từ đầu trái (mục 4.4.8) |
 | Vi_Du_26 (26-067249) | SS dày 1, lỗ tròn cách biên đúng 3 mm vẫn vào bên trái (mục 4.3.7) |
 | Vi_Du_27 (26-067424) | SUS dày 3, rãnh đứng ngắn không joint vào đầu trên (4.3.2); lỗ dài cong cắt trước hai rãnh thẳng vì diện tích chênh < 6% (mục 3) |
+| Vi_Du_28 (26-069514) | SUS dày 6, kegaki có hai đầu chạm biên, đục ở đầu trên cạnh bao ngoài cùng (mục 4.1.3) |
+| Vi_Du_29 (26-069742) | SS dày 12, lỗ nêm có cung đỉnh 162° không tính phần nhô (4.3.1); lỗ tam giác xét theo trục (4.3.3) |
 | NC_Tool_Fix: 26-062754 | Thông số CU (6, 0.7), lỗ chữ nhật xoay 45° vào giữa cạnh từ đỉnh thấp nhất (mục 4.3.6) |
 | NC_Tool_Fix: 26-062203 | SS dày 6, kegaki hở chạm cạnh vát, kéo dài theo hướng đường (mục 4.1.3) |
 
@@ -232,3 +235,4 @@ NC của phần mềm khớp từng dòng với các ví dụ sau (trừ dòng t
 | 14-11-2026 | Thêm khách hàng đặc biệt đọc từ cột 得意先 của Excel: khách 824 không tạo joint cho lỗ bên trong, mọi vật liệu (mục 2.5) |
 | 14-11-2026 | Vật liệu A1050 và ＡＬその他 tính như nhôm (mục 2.1); không tự xoay hình, giữ nguyên hướng DXF (mục 4.4.4) |
 | 14-11-2026 | Theo 4 ca Fix_Update: biên không có cạnh thẳng đứng chạm điểm trái nhất (cả cạnh xiên) đục ở cạnh đáy (4.4.8); lỗ tròn cách biên đúng 3 mm vẫn dùng (4.3.7); lỗ rãnh đứng không joint vào đầu trên, có joint vào đầu dưới, phần nhô không xếp theo hướng tâm (4.3.2); diện tích chênh < 6% coi là bằng nhau khi xếp thứ tự lỗ (3.5). Thêm Vi_Du_24..27 |
+| 28-11-2026 | Theo 2 ca Fix_Update: kegaki hai đầu chạm biên đục ở đầu trên cạnh bao ngoài cùng (4.1.3); phần nhô lỗ cần tổng góc ≥ 170°, cung bo đỉnh nhọn không tính (4.3.1); lỗ tam giác xét theo trục thay cho cạnh dài nhất (4.3.3). Thêm Vi_Du_28, 29 |

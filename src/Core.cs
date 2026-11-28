@@ -701,7 +701,7 @@ namespace NCTool
                 else groups.Add(new List<Seg> { g });
             }
             var bb = LoopBBox(loop); bool horiz = (bb.X1 - bb.X0) >= (bb.Y1 - bb.Y0) - 1e-3;
-            var caps = groups.Where(gr => gr[0].T == 'A' && gr[0].Ccw && gr.Sum(x => x.Sweep) >= 150 * Math.PI / 180 - 1e-6 && gr.Sum(x => x.Sweep) < TAU - 1e-6)
+            var caps = groups.Where(gr => gr[0].T == 'A' && gr[0].Ccw && gr.Sum(x => x.Sweep) >= 170 * Math.PI / 180 - 1e-6 && gr.Sum(x => x.Sweep) < TAU - 1e-6)   // phan nho = nua tron (>= 170 do); bo goc dinh nhon 150-170 do khong tinh (ca 26-069742)
                 .Select(gr =>
                 {
                     double a0 = Math.Atan2(gr[0].P[1] - gr[0].C[1], gr[0].P[0] - gr[0].C[0]), sw = gr.Sum(x => x.Sweep), r = gr[0].R;
@@ -722,7 +722,12 @@ namespace NCTool
                     var longs = lines.Where(g => Dist(g.P, g.Q) >= 0.2 * maxLen).ToList();
                     if (longs.Count == 3)
                     {
-                        Seg g = longs.OrderByDescending(x => Dist(x.P, x.Q)).First(); double len = Dist(g.P, g.Q);
+                        // tam giac theo truc (ca 26-069742): lo dung (cao > rong) vao canh quay xuong duoi nhat, lo ngang/vuong vao canh quay sang trai nhat
+                        // phap tuyen ngoai cua canh P->Q tren vong nguoc chieu kim dong ho la (dy, -dx)/len
+                        double tx = horiz ? -1 : 0, ty = horiz ? 0 : -1;
+                        Seg g = longs.OrderByDescending(x => { double l = Dist(x.P, x.Q); return Math.Round(((x.Q[1] - x.P[1]) * tx - (x.Q[0] - x.P[0]) * ty) / l, 6); })
+                                     .ThenByDescending(x => Dist(x.P, x.Q)).First();
+                        double len = Dist(g.P, g.Q);
                         add(new Pick { Pt = Pt((g.P[0] + g.Q[0]) / 2, (g.P[1] + g.Q[1]) / 2), Dir = Pt(-(g.Q[1] - g.P[1]) / len, (g.Q[0] - g.P[0]) / len), R = null, Tier = 10 });
                         tri = true;
                     }
@@ -1224,6 +1229,13 @@ namespace NCTool
                     }).ToList();
                     var touching = cands.Where(c => c.ext != null).ToList();
                     var pool = touching.Count > 0 ? touching : cands;
+                    if (touching.Count == 2)   // ca hai dau cham bien: uu tien dau nam tren canh bao ngoai cung cua phoi (ca 26-069514)
+                    {
+                        var ob = LoopBBox(sg);
+                        Func<double[], bool> onBox = p => Math.Abs(p[0] - ob.X0) < 1e-3 || Math.Abs(p[0] - ob.X1) < 1e-3 || Math.Abs(p[1] - ob.Y0) < 1e-3 || Math.Abs(p[1] - ob.Y1) < 1e-3;
+                        var onB = touching.Where(c => onBox(c.e)).ToList();
+                        if (onB.Count == 1) pool = onB;
+                    }
                     var ch = pool.OrderBy(c => Dist(Pt(0, 0), c.ext ?? c.e)).First();
                     var seq = ChainOpenFrom(L, ch.e);
                     if (ch.ext != null) seq.Insert(0, new Seg { T = 'L', P = ch.ext, Q = ch.e });
