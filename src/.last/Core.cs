@@ -114,6 +114,13 @@ namespace NCTool
         static string Get(Ent e, string c) { foreach (var kv in e.G) if (kv.Key == c) return kv.Value; return null; }
         static double Num(Ent e, string c) { return double.Parse(Get(e, c), Inv); }
 
+        static string ColorName(Ent e)
+        {
+            int n = 256; string c = Get(e, "62"); if (c != null) int.TryParse(c, NumberStyles.Integer, Inv, out n);
+            string nm = n == 1 ? "đỏ" : n == 2 ? "vàng" : n == 3 ? "xanh lá" : n == 4 ? "xanh lơ" : n == 5 ? "xanh dương" : n == 6 ? "tím" : n == 8 || n == 9 ? "xám" : "";
+            return "màu " + n + (nm != "" ? " (" + nm + ")" : "");
+        }
+
         static string ColorOf(Ent e)
         {
             string c = Get(e, "62");
@@ -229,6 +236,16 @@ namespace NCTool
             var P = new Prims();
             var ignored = new Dictionary<string, int>();
             Action<string> ign = k => { int n; ignored.TryGetValue(k, out n); ignored[k] = n + 1; };
+            // Doi tuong la (mau khac by layer/xanh/do, loai doi tuong khong co quy tac): bao loi thay vi bo qua (tu 05-12-2026, ca 26-074047)
+            var strange = new List<string>();
+            Action<Ent, Mat, string> odd = (en, m, what) =>
+            {
+                string at = "";
+                double x, y;
+                if (double.TryParse(Get(en, "10") ?? "", NumberStyles.Float, Inv, out x) && double.TryParse(Get(en, "20") ?? "", NumberStyles.Float, Inv, out y))
+                { var w = m.Ap(x, y); at = " tại (" + Fmt(w[0]) + ", " + Fmt(w[1]) + ")"; }
+                strange.Add(en.Type + " " + what + at);
+            };
             int expanded = 0, splineSegs = 0, splineCount = 0;
 
             Action<double[], double[], double, string> pushBulge = (p, q, b, col) =>
@@ -270,7 +287,7 @@ namespace NCTool
                 {
                     case "LINE": case "ARC": case "CIRCLE": case "LWPOLYLINE":
                         if (dashed) { ign("đường nét đứt (đường uốn)"); break; }
-                        if (col == "other") { ign("đối tượng màu khác (không phải by layer/xanh/đỏ)"); break; }
+                        if (col == "other") { odd(en, m, ColorName(en)); break; }
                         if (en.Type == "LINE")
                             P.Segs.Add(new Seg { T = 'L', P = m.Ap(Num(en, "10"), Num(en, "20")), Q = m.Ap(Num(en, "11"), Num(en, "21")), Col = col });
                         else if (en.Type == "ARC")
@@ -320,14 +337,14 @@ namespace NCTool
                             break;
                         }
                     case "POINT":
-                        if (col == "other") { ign("POINT màu khác"); break; }
+                        if (col == "other" || col == "red") { odd(en, m, ColorName(en)); break; }   // POINT chi co quy tac cho by layer (9016) va xanh
                         { var wp = wxy(Num(en, "10"), Num(en, "20")); var pp = m.Ap(wp[0], wp[1]); P.Points.Add(new Pnt { X = pp[0], Y = pp[1], Col = col }); }
                         break;
                     case "INSERT":
                         {
                             string bn = Get(en, "2") ?? "";
                             List<Ent> kids;
-                            if (!blocks.TryGetValue(bn, out kids)) { ign("INSERT thiếu định nghĩa khối \"" + bn + "\""); break; }
+                            if (!blocks.TryGetValue(bn, out kids)) { odd(en, m, "thiếu định nghĩa khối \"" + bn + "\""); break; }
                             if (depth >= 8) throw new NCError("Khối (INSERT) lồng quá sâu: " + bn);
                             double sx = double.Parse(Get(en, "41") ?? "1", Inv), sy = double.Parse(Get(en, "42") ?? "1", Inv);
                             double rot = double.Parse(Get(en, "50") ?? "0", Inv) * Math.PI / 180;
@@ -344,7 +361,7 @@ namespace NCTool
                     case "SPLINE":
                         {
                             if (dashed) { ign("đường nét đứt (đường uốn)"); break; }
-                            if (col == "other") { ign("đối tượng màu khác (không phải by layer/xanh/đỏ)"); break; }
+                            if (col == "other") { odd(en, m, ColorName(en)); break; }
                             int deg = 3; int.TryParse(Get(en, "71") ?? "3", out deg);
                             var kn = new List<double>(); var cps = new List<double[]>(); var wts = new List<double>(); var fit = new List<double[]>();
                             foreach (var kv in en.G)
@@ -369,9 +386,18 @@ namespace NCTool
                     case "POLYLINE": case "ELLIPSE":
                         if (dashed) { ign("đường nét đứt (đường uốn)"); break; }
                         throw new NCError("DXF có đối tượng " + en.Type + " (chưa hỗ trợ). Hãy Explode / chuyển thành LINE + ARC trước.");
+                    default:
+                        if ((Get(en, "67") ?? "0").Trim() == "1") break;   // doi tuong trong paper space (khung ban ve) khong tinh
+                        if (dashed) { ign("đường nét đứt (đường uốn)"); break; }
+                        odd(en, m, "(loại đối tượng chưa có quy tắc)");
+                        break;
                 }
             };
             foreach (Ent en0 in ents) add(en0, new Mat(), null, 0);
+            if (strange.Count > 0)
+                throw new NCError("DXF có " + strange.Count + " đối tượng lạ (không thuộc quy tắc: chỉ nhận by layer, xanh lá, đỏ; POINT by layer hoặc xanh lá):\n- "
+                    + string.Join("\n- ", strange.Take(10)) + (strange.Count > 10 ? "\n- ... và " + (strange.Count - 10) + " đối tượng khác" : "")
+                    + "\nHãy xóa hoặc đổi màu các đối tượng này rồi chuyển lại.");
             SnapEndpoints(P, 0.02);
             // doan thang ngan hon dung sai noi dau mut (vd 0.008 mm o goc khia) bi gop thanh do dai 0 -> bo di de khong tao nut bac 4
             int tiny = P.Segs.RemoveAll(sg0 => sg0.T == 'L' && Dist(sg0.P, sg0.Q) < 1e-6);
@@ -734,16 +760,32 @@ namespace NCTool
                 }
             }
             // Lo nghieng: toan canh thang, khong co canh nao song song Ox/Oy, khong co phan nho -> vao giua canh bat dau tu dinh thap nhat (theo chieu cat nguoc kim dong ho)
-            if (!tri && caps.Count == 0 && loop.All(g => g.T == 'L' && Math.Abs(g.P[0] - g.Q[0]) > 1e-3 && Math.Abs(g.P[1] - g.Q[1]) > 1e-3))
+            bool tilt = !tri && caps.Count == 0 && loop.Count(g => g.T == 'L') >= 3
+                && loop.All(g => g.T == 'L' ? (Math.Abs(g.P[0] - g.Q[0]) > 1e-3 && Math.Abs(g.P[1] - g.Q[1]) > 1e-3) : g.R <= 5 + 1e-9);   // cho phep bo goc R <= 5 (ca 26-074232)
+            if (tilt)
             {
-                // canh ngan nhat (sai so 0.01), bang nhau thi canh thap nhat (trung diem Y nho nhat) - ca 26-062754 va 26-065394
-                int lo = 0; double bestLen = double.MaxValue, bestMidY = double.MaxValue;
-                for (int i = 0; i < n; i++)
+                // canh ngan nhat (sai so 0.01), bang nhau thi canh thap nhat (trung diem Y nho nhat, sai so 0.01), van bang thi trai nhat - ca 26-062754, 26-065394, 26-074232
+                var lsT = loop.Where(x => x.T == 'L').ToList();
+                double minL = lsT.Min(x => Dist(x.P, x.Q));
+                var shortT = lsT.Where(x => Dist(x.P, x.Q) <= minL + 0.01).ToList();
+                double minMy = shortT.Min(x => (x.P[1] + x.Q[1]) / 2);
+                Seg g = shortT.Where(x => (x.P[1] + x.Q[1]) / 2 <= minMy + 0.01).OrderBy(x => (x.P[0] + x.Q[0]) / 2).First(); double len = Dist(g.P, g.Q);
+                add(new Pick { Pt = Pt((g.P[0] + g.Q[0]) / 2, (g.P[1] + g.Q[1]) / 2), Dir = Pt(-(g.Q[1] - g.P[1]) / len, (g.Q[0] - g.P[0]) / len), R = null, Tier = 10 });
+            }
+            if (!tri && !tilt && caps.Count == 0 && loop.Any(x => x.T == 'A' && !x.Ccw && x.R > 5 + 1e-9) && loop.Any(x => x.T == 'L'))
+            {
+                double rCon = loop.Where(x => x.T == 'A' && !x.Ccw && x.R > 5 + 1e-9).Max(x => x.R);
+                var lsC = loop.Select((x, i) => new { x, i }).Where(o => o.x.T == 'L').ToList();
+                double maxLc = lsC.Max(o => Dist(o.x.P, o.x.Q));
+                var topC = lsC.Where(o => Dist(o.x.P, o.x.Q) >= maxLc - 0.01).ToList();
+                Func<int, bool> beforeConcave = i =>
                 {
-                    double li = Dist(loop[i].P, loop[i].Q), my = (loop[i].P[1] + loop[i].Q[1]) / 2;
-                    if (li < bestLen - 0.01 || (Math.Abs(li - bestLen) <= 0.01 && my < bestMidY)) { lo = i; bestLen = li; bestMidY = my; }
-                }
-                Seg g = loop[lo]; double len = Dist(g.P, g.Q);
+                    int k = (i + 1) % n;
+                    for (int gd = 0; gd < n && loop[k].T == 'A' && loop[k].Ccw && loop[k].R < rCon - 1e-6; gd++) k = (k + 1) % n;   // bo qua cung bo goc loi nho hon cung lom
+                    return loop[k].T == 'A' && !loop[k].Ccw && loop[k].R > 5 + 1e-9;
+                };
+                var pk = topC.FirstOrDefault(o => beforeConcave(o.i)) ?? topC[0];
+                Seg g = pk.x; double len = Dist(g.P, g.Q);
                 add(new Pick { Pt = Pt((g.P[0] + g.Q[0]) / 2, (g.P[1] + g.Q[1]) / 2), Dir = Pt(-(g.Q[1] - g.P[1]) / len, (g.Q[0] - g.P[0]) / len), R = null, Tier = 10 });
             }
             var fb = SplitAtEntry(loop);
@@ -1115,7 +1157,6 @@ namespace NCTool
                 if (p.Col == "L") pts16.Add(Pt(p.X, p.Y));
                 else if (p.Col == "green") ptsG.Add(Pt(p.X, p.Y));
             }
-            if (P.Points.Any(p => p.Col == "red")) warnings.Add("POINT màu đỏ: không có quy tắc, đã bỏ qua");
 
             // bien dang dung de kiem tra khoang cach joint lo (bien ngoai + cac lo)
             var contours = new List<Contour> { new Contour { Owner = "outer", Loop = sg } };
@@ -1171,7 +1212,25 @@ namespace NCTool
                     double slotLen;
                     if (IsOblong(ccw, out cc)) hasJ = cc >= 10 - 1e-9;
                     else if (SlotLength(ccw, out slotLen)) hasJ = slotLen >= 10 - 1e-9;   // lo dai cong (ca 26-063771)
-                    else { var bq = LoopBBox(ccw); hasJ = Math.Max(bq.X1 - bq.X0, bq.Y1 - bq.Y0) >= 15 - 1e-9; }
+                    else
+                    {
+                        var bq = LoopBBox(ccw); double sz = Math.Max(bq.X1 - bq.X0, bq.Y1 - bq.Y0);
+                        // lo nghieng (moi canh thang deu xien, chi co bo goc R <= 5): do kich thuoc theo huong canh dai nhat cua lo, khong theo Ox/Oy
+                        if (ccw.Count(x => x.T == 'L') >= 3 && ccw.All(x => x.T == 'L' ? (Math.Abs(x.P[0] - x.Q[0]) > 1e-3 && Math.Abs(x.P[1] - x.Q[1]) > 1e-3) : x.R <= 5 + 1e-9))
+                        {
+                            Seg lg = ccw.Where(x => x.T == 'L').OrderByDescending(x => Dist(x.P, x.Q)).First(); double ll = Dist(lg.P, lg.Q);
+                            double ux = (lg.Q[0] - lg.P[0]) / ll, uy = (lg.Q[1] - lg.P[1]) / ll;
+                            var pts = new List<double[]>();
+                            foreach (var x in ccw)
+                            {
+                                pts.Add(x.P);
+                                if (x.T == 'A') { double a0 = Math.Atan2(x.P[1] - x.C[1], x.P[0] - x.C[0]); for (int k = 1; k <= 32; k++) { double a = a0 + (x.Ccw ? 1 : -1) * x.Sweep * k / 32; pts.Add(Pt(x.C[0] + x.R * Math.Cos(a), x.C[1] + x.R * Math.Sin(a))); } }
+                            }
+                            double su = pts.Max(p => p[0] * ux + p[1] * uy) - pts.Min(p => p[0] * ux + p[1] * uy), sv = pts.Max(p => -p[0] * uy + p[1] * ux) - pts.Min(p => -p[0] * uy + p[1] * ux);
+                            sz = Math.Max(su, sv);
+                        }
+                        hasJ = sz >= 15 - 1e-9;
+                    }
                 }
                 double jt = (hasJ && !isSS) ? jointHole : 0;
                 // Diem vao: uu tien phan bien dang nho nhot ra; lo hinh tam giac vao giua canh thang dai nhat.
@@ -1330,7 +1389,7 @@ namespace NCTool
             while (remH.Count > 0)
             {
                 var grp = remH.Where(h => Math.Abs(h.Area - remH[0].Area) < Math.Max(1e-3, 0.06 * remH[0].Area)).ToList();
-                Op hh = grp.OrderBy(x => Dist(pos, x.Pp)).First();
+                Op hh = grp.OrderBy(x => Math.Round(Dist(pos, x.Pp), 3)).ThenBy(x => Math.Round(x.Pp[1], 3)).ThenBy(x => x.Pp[0]).First();
                 remH.Remove(hh);
                 pierce(hh.Pp, hh.Code);
                 body.Add("G01G41X" + Fmt(hh.St[0]) + "Y" + Fmt(hh.St[1])); cut += Dist(hh.Pp, hh.St);
@@ -1459,6 +1518,22 @@ namespace NCTool
                         Ee = Pt(la.C[0] + la.R * Math.Cos(a225), la.C[1] + la.R * Math.Sin(a225)); nrm = Pt(Math.Cos(a225), Math.Sin(a225));
                         warnings.Add("Phôi gần tròn (cung R" + Fmt(la.R) + " quét ≥ 180°): đục tại góc 225° của cung, hướng ra ngoài");
                     }
+                }
+                if (Ee == null)
+                {
+                    double bcx = (bb.X0 + bb.X1) / 2, bcy = (bb.Y0 + bb.Y1) / 2, bw0 = bb.X1 - bb.X0, bh0 = bb.Y1 - bb.Y0, half = Math.Max(bw0, bh0) / 2;
+                    if (Math.Abs(bw0 - bh0) <= 0.05 * half)
+                        foreach (var la in sg.Where(q => q.T == 'A' && q.R > 5 + 1e-9 && Dist(q.C, Pt(bcx, bcy)) < 0.5 && Math.Abs(q.R - half) <= 0.05 * half))
+                        {
+                            double a225 = 1.25 * Math.PI, ap = Math.Atan2(la.P[1] - la.C[1], la.P[0] - la.C[0]);
+                            double ang = la.Ccw ? Mod(a225 - ap, TAU) : Mod(ap - a225, TAU);
+                            if (ang <= la.Sweep + 1e-9)
+                            {
+                                Ee = Pt(la.C[0] + la.R * Math.Cos(a225), la.C[1] + la.R * Math.Sin(a225)); nrm = Pt(Math.Cos(a225), Math.Sin(a225));
+                                warnings.Add("Phﾃｴi g蘯ｧn trﾃｲn (cﾃ｡c cung R" + Fmt(la.R) + " cﾃｹng tﾃ｢m khung bao): ﾄ黛ｻ･c t蘯｡i gﾃｳc 225ﾂｰ c盻ｧa cung, hﾆｰ盻嬾g ra ngoﾃi");
+                                break;
+                            }
+                        }
                 }
                 if (Ee != null) { }
                 else if (ed.T == 'L')

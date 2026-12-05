@@ -1,6 +1,6 @@
 # Quy tắc của DXF To NC Conversion Tool
 
-Cập nhật lần cuối: 14-11-2026. File này được cập nhật mỗi khi có quy tắc mới.
+Cập nhật lần cuối: 05-12-2026. File này được cập nhật mỗi khi có quy tắc mới.
 
 ## 1. Đầu vào DXF: đọc và phân loại
 
@@ -12,7 +12,9 @@ Cập nhật lần cuối: 14-11-2026. File này được cập nhật mỗi khi
 | POINT | xanh lá | Piercing xuyên (đục một điểm) | `M98P9010` |
 | LINE, ARC, CIRCLE | đỏ (ACI 1) | Kẻ dấu (kegaki) | `M98P9017` |
 | Đường nét đứt (DASHED) | bất kỳ | Đường uốn, bỏ qua | không cắt |
-| Màu khác | ngoài các màu trên | Bỏ qua, có cảnh báo | không cắt |
+| Màu khác | ngoài các màu trên (vàng, xanh lơ, xanh dương, tím, xám…) | **Báo lỗi** (từ 05-12-2026), không tạo NC | — |
+| POINT | đỏ | **Báo lỗi** (không có quy tắc) | — |
+| Loại đối tượng khác (MTEXT, DIMENSION, HATCH…) | bất kỳ | **Báo lỗi**, trừ đường nét đứt và đối tượng ở paper space | — |
 
 1. LWPOLYLINE (kể cả cung bulge) được đổi thành LINE và ARC. Khối INSERT được bung thành đối tượng thường.
 2. POLYLINE (cũ) và ELLIPSE: báo lỗi, cần Explode trước. INSERT tỉ lệ không đều hoặc đối xứng: báo lỗi.
@@ -28,6 +30,7 @@ Cập nhật lần cuối: 14-11-2026. File này được cập nhật mỗi khi
    - Có cảnh báo cho biết số spline và số đoạn thẳng đã tạo.
 8. **Hệ tọa độ đối tượng (từ 28-10-2026):** CIRCLE, ARC, LWPOLYLINE và POINT có vector pháp tuyến (nhóm 210/220/230) khác (0, 0, 1) được đổi sang tọa độ thế giới theo thuật toán trục tùy ý của AutoCAD. Trường hợp thường gặp là vẽ trong UCS bị lật gương (230 = −1): hoành độ đổi dấu, cung đổi chiều. Ca 26-061922 có hai CIRCLE tại x = −321.8 và −171.8, thực tế nằm tại x = 321.8 và 171.8 trong phôi.
 9. **Đoạn thẳng ngắn hơn dung sai nối (từ 28-10-2026):** khi nối đầu mút (mục 3), hai đầu của cùng một đoạn không bao giờ được gộp (và đầu mút khác màu không được gộp với nhau) vào cùng một điểm. Đoạn ngắn hơn 0.02 mm (ví dụ 0.008 mm ở góc khía) được giữ nguyên và xuất thành một dòng `G01` riêng, cung đi vào hoặc đi ra đoạn đó giữ nguyên điểm đầu cuối thật của mình. Các cặp đầu mút được gộp từ gần đến xa. Nếu gộp, đoạn thành chiều dài 0, nút có bậc 4 và tool báo biên dạng hở hoặc rẽ nhánh (ca 26-063561). Đoạn có đầu và cuối trùng nhau trong DXF gốc vẫn bị bỏ.
+10. **Đối tượng lạ (từ 05-12-2026, ca 26-074047):** đối tượng không nằm trong bảng trên thì tool báo lỗi và không tạo NC (trước đây chỉ bỏ qua và cảnh báo). Gồm: LINE, ARC, CIRCLE, LWPOLYLINE, SPLINE có màu khác by layer, xanh lá, đỏ; POINT màu khác by layer và xanh lá (kể cả POINT đỏ); INSERT thiếu định nghĩa khối; mọi loại đối tượng chưa có quy tắc. Không tính: đường nét đứt (đường uốn), TEXT (dùng cho LJ/J), đối tượng ở paper space. Thông báo lỗi liệt kê tối đa 10 đối tượng kèm loại, số màu và tọa độ trong DXF gốc, ví dụ: `LINE màu 2 (vàng) tại (224.444, 0.415)`. Hãy xóa hoặc đổi màu rồi chuyển lại.
 
 ## 2. Vật liệu, độ dày và thông số
 
@@ -60,7 +63,7 @@ Cập nhật lần cuối: 14-11-2026. File này được cập nhật mỗi khi
 2. Kẻ dấu (`9017`).
 3. Piercing xuyên màu xanh lá.
 4. Khe cắt (xanh lá).
-5. Các lỗ, theo diện tích tăng dần. Cùng diện tích thì chọn lỗ gần vị trí hiện tại nhất. **Diện tích chênh nhau dưới 6% được coi là cùng diện tích** (từ 14-11-2026, ca 26-067424: lỗ dài cong 52.4 mm² và hai lỗ dài thẳng 49.6 mm² chênh 5.6%, mẫu T cắt lỗ dài cong, là lỗ gần nhất, trước).
+5. Các lỗ, theo diện tích tăng dần. Cùng diện tích thì chọn lỗ gần vị trí hiện tại nhất. **Diện tích chênh nhau dưới 6% được coi là cùng diện tích** (từ 14-11-2026, ca 26-067424: lỗ dài cong 52.4 mm² và hai lỗ dài thẳng 49.6 mm² chênh 5.6%, mẫu T cắt lỗ dài cong, là lỗ gần nhất, trước). **Nhiều lỗ cách vị trí hiện tại bằng nhau** (sai số 0.001 mm) thì chọn lỗ có điểm đục Y nhỏ hơn, rồi X nhỏ hơn (từ 05-12-2026, ca 26-073589: hai lỗ φ4.2 tại (48.369, 68.369) và (68.369, 48.369) cách gốc bằng nhau, T cắt lỗ thấp hơn trước).
 6. Biên ngoài, cắt cuối cùng.
 
 Trong cùng một nhóm, các đối tượng khác nhau được cắt theo thứ tự gần vị trí hiện tại nhất, bắt đầu từ gốc (0, 0).
@@ -83,10 +86,11 @@ Trong cùng một nhóm, các đối tượng khác nhau được cắt theo th�
 3. **Lỗ hình tam giác** (có 3 cạnh thẳng dài, kể cả có bo góc) **xét theo trục** (từ 28-11-2026, ca 26-069742): lỗ đứng (cao > rộng) vào giữa cạnh quay xuống dưới nhiều nhất (cạnh đáy); lỗ ngang hoặc vuông (rộng ≥ cao) vào giữa cạnh quay sang trái nhiều nhất. Hai cạnh quay như nhau thì lấy cạnh dài hơn. Ca 26-069742: lỗ nêm hẹp cao vào giữa cạnh đáy (339.982, 12); lỗ tam giác vuông 98 × 98 vào giữa cạnh huyền quay về trái (263.479, 63.369). Trước đây quy tắc là "giữa cạnh thẳng dài nhất".
 4. **Lỗ không có phần nhô (chữ nhật, chữ nhật bo góc, vuông) xét theo trục trước:** lỗ ngang hoặc vuông (rộng ≥ cao) vào giữa cạnh trái; lỗ đứng (cao > rộng) vào giữa cạnh đáy. Thứ tự trái, phải, đáy, đỉnh ở mục 5 chỉ dùng để chọn vị trí khác khi vị trí theo trục cách biên dạng khác ≤ 3 mm.
 5. **Điểm vào không bao giờ trùng đỉnh hoặc đầu đoạn:** nếu trùng (kể cả lệch dưới 0.001 mm do DXF) thì dời sang giữa cạnh. Không xuất đoạn cung dài 0. Sai số vị trí trái nhất hoặc thấp nhất khi so điểm vào là 0.01 mm.
-6. **Lỗ nghiêng (ca 26-062754, 26-065394):** lỗ toàn cạnh thẳng, không cạnh nào song song Ox hoặc Oy, không có phần nhô nhỏ và không phải tam giác (ví dụ hình chữ nhật xoay). Vào giữa **cạnh ngắn nhất** (sai số 0.01 mm); các cạnh ngắn bằng nhau thì lấy cạnh thấp nhất (trung điểm có Y nhỏ nhất). Đục vào trong lỗ vuông góc với cạnh đó. Trước 03-11-2026 quy tắc là "cạnh xuất phát từ đỉnh thấp nhất", trùng với quy tắc này ở ca 26-062754 nhưng sai ở ca 26-065394.
+6. **Lỗ nghiêng (ca 26-062754, 26-065394):** lỗ toàn cạnh thẳng, không cạnh nào song song Ox hoặc Oy, không có phần nhô nhỏ và không phải tam giác (ví dụ hình chữ nhật xoay). Từ 05-12-2026 lỗ có bo góc R ≤ 5 cũng tính là lỗ nghiêng nếu mọi cạnh thẳng đều xiên (ca 26-074232: lỗ hình thoi bo R1). Vào giữa **cạnh ngắn nhất** (sai số 0.01 mm); các cạnh ngắn bằng nhau thì lấy cạnh thấp nhất (trung điểm có Y nhỏ nhất, sai số 0.01 mm); vẫn bằng nhau thì lấy cạnh **trái nhất** (ca 26-074232: hai cạnh dưới của hình thoi cao bằng nhau, vào cạnh dưới-trái tại (20.015, 20.015)). Đục vào trong lỗ vuông góc với cạnh đó. Trước 03-11-2026 quy tắc là "cạnh xuất phát từ đỉnh thấp nhất", trùng với quy tắc này ở ca 26-062754 nhưng sai ở ca 26-065394.
 8. **Điểm đục trong lỗ:** nếu bán kính của phần nhô nhỏ hơn piercing lỗ thì đục ở tâm cung đó. Ngược lại đục cách điểm vào bằng nhỏ hơn giữa piercing lỗ và nửa bề rộng vuông góc với hướng đục. Hướng đục đi vào trong lỗ.
 7. **Lỗ tròn:** điểm vào thử lần lượt bên trái, bên phải, phía dưới, phía trên và lấy vị trí đầu tiên cách biên dạng khác (biên ngoài và lỗ khác) **từ 3 mm trở lên** (từ 14-11-2026 tính cả đúng 3 mm; ca 26-067249: lỗ cách mép đúng 3 mm vẫn vào bên trái). Mọi lỗ tròn đều áp dụng, kể cả lỗ nhỏ không có joint. Nếu cả bốn vị trí đều ≤ 3 mm thì vào bên trái (lỗ có joint thì chọn vị trí xa nhất). Ca 26-063378: lỗ φ6 tâm (5, 11) cách mép trái 2 mm nên vào bên phải tại (8, 11), piercing tại tâm.
 9. Lỗ cắt ngược chiều kim đồng hồ, `G01G41` tới điểm vào. Lỗ tròn cắt `G03`.
+10. **Lỗ có cung lõm (từ 05-12-2026, ca 26-073707):** lỗ không có phần nhô, không phải tam giác hay lỗ nghiêng, mà có cung lõm R > 5 (cung ôm quanh phần vật liệu, cắt `G02` trong lỗ; ví dụ lỗ hình quạt vành khăn). Vào giữa cạnh thẳng dài nhất. Nhiều cạnh dài bằng nhau (sai số 0.01 mm) thì lấy cạnh đứng **ngay trước cung lõm** theo chiều cắt ngược chiều kim đồng hồ, bỏ qua các cung bo góc lồi nhỏ hơn cung lõm. Ca 26-073707: 4 lỗ quạt đối xứng, lỗ trên-phải vào cạnh trái, trên-trái vào cạnh đáy, dưới-trái vào cạnh phải, dưới-phải vào cạnh trên. Quy tắc này đứng trước quy tắc theo trục (4.3.4). Rút ra từ 4 lỗ đối xứng của một ca, nên cần kiểm tra thêm khi gặp lỗ có cung lõm khác.
 
 ### 4.4 Biên ngoài (cắt chiều kim đồng hồ, bù `G41`)
 Piercing ngoài nằm ngoài biên, cách đúng bằng piercing ngoài, dẫn vào vuông góc với biên.
@@ -104,6 +108,7 @@ Piercing ngoài nằm ngoài biên, cách đúng bằng piercing ngoài, dẫn v
    - **Dung sai:** cạnh được coi là thẳng đứng sát Oy (hoặc nằm ngang sát Ox) khi lệch không quá 0.01 mm. DXF hay có nhiễu cỡ 0.0001 mm làm cạnh hơi nghiêng; trước đây dung sai 0.0001 mm khiến tool xoay nhầm phôi (ca 26-062063). Cảnh báo dời gốc chỉ hiện khi dời trên 0.01 mm. (Dung sai này vẫn dùng để nhận cạnh thẳng đứng, nhưng không còn dẫn đến việc xoay.)
 5. **Phôi tròn:** đục tại góc 225°, cắt một vòng `G02`, dừng trước điểm vào một đoạn joint ngoài.
 6. **Phôi gần tròn:** nếu đoạn trái nhất của biên ngoài là cung lớn (các cung cùng tâm, cùng bán kính quét tổng ≥ 180°) và điểm 225° của cung nằm trên cung, áp dụng quy tắc phôi tròn của mục 4.4.5: đục tại góc 225° của cung, cách ngoài theo hướng tâm, cắt `G02`, dừng trước điểm vào một đoạn joint ngoài. Có cảnh báo.
+   - **Phôi dạng bánh răng (từ 05-12-2026, ca 26-073589):** cũng áp dụng quy tắc 225° khi phôi gần vuông (rộng và cao chênh ≤ 5%) và có cung R > 5 cùng tâm với tâm khung bao (lệch < 0.5 mm), bán kính xấp xỉ nửa khung bao (lệch ≤ 5%), và điểm 225° nằm trên một cung đó. Không cần tổng góc ≥ 180° hay điểm trái nhất nằm trên cung. Ca 26-073589: các đỉnh răng là cung R70 (tổng chỉ khoảng 61°), điểm trái nhất nằm trên bo góc R0.5; đục tại (14.629, 14.629), vào (18.872, 18.872).
 7. **Phôi cong hoặc xiên (không xoay ra cạnh thẳng đứng nào, không thuộc mục 6):** lấy cạnh nằm ngay phía dưới đỉnh trái nhất (đoạn đi trước đỉnh đó theo chiều kim đồng hồ, bỏ qua cung bo R ≤ 5). Cạnh dài ≤ 100 mm: vào giữa cạnh. Cạnh dài > 100 mm: vào cách đầu gần đỉnh trái 40 mm, đo theo đường thẳng. Đục ngoài theo pháp tuyến ngoài của cạnh. Riêng cạnh **thẳng** dài hơn 100 mm: vào cách **đỉnh dưới** của cạnh 40 mm (đỉnh là giao của cạnh với cạnh kề phía dưới, bỏ qua cung bo góc R ≤ 5), không tính từ đầu trên. Ca 26-064456: cạnh trái nghiêng dài 199 mm, vào tại (36.1, 38.867), cách đỉnh dưới 40 mm.
 8. **Biên không có cạnh thẳng đứng chạm điểm trái nhất (đường cong, hoặc cạnh trái xiên; ca ViDu_Spline_1, 26-068005, 26-068007):** nếu không có cạnh thẳng đứng nào chạm điểm trái nhất của biên ngoài (điểm đó nằm trên spline, cung hoặc cạnh xiên), đồng thời có cạnh đáy thẳng nằm trên Ox dài từ 10 mm trở lên, thì không xoay phôi và đục ở cạnh đáy theo quy tắc cạnh đáy ở mục 4.4.2: đáy ≤ 100 mm đục giữa cạnh, đáy > 100 mm đục cách đầu trái 40 mm, đục ngoài biên theo piercing ngoài, đường cắt đi sang trái (chiều kim đồng hồ) và dừng trước điểm vào một đoạn joint ngoài. Gốc tọa độ: có spline thì lấy theo bao của các điểm điều khiển spline cùng các đường khác (ở ca ViDu_Spline_1 gốc không đổi); chỉ có cung thì dời theo bao thông thường. Có cảnh báo. Kích thước ở tiêu đề tính cả gốc (0, 0). Quy tắc này đứng trước quy tắc phôi cong ở mục 4.4.7, nhưng không áp dụng khi không có cạnh đáy thẳng trên Ox. Mở rộng cho cung theo yêu cầu ngày 24-10-2026, mở rộng cho cạnh trái xiên ngày 14-11-2026: ca 26-068005 (SS 3.2, đáy 40.229 → vào giữa cạnh đáy tại (80.229, −3) theo mục 4.4.2, vì không còn xoay phôi) và 26-068007 (SS 6, vào tại (33.347, −6)).
 
@@ -120,7 +125,7 @@ Piercing ngoài nằm ngoài biên, cách đúng bằng piercing ngoài, dẫn v
    - Lỗ tròn Ø ≥ 50.
    - Lỗ dài (hai nửa tròn và hai cạnh thẳng): tâm đến tâm ≥ 10.
    - Lỗ dài cong (hai đầu bo tròn cùng bán kính, hai cạnh là cung; ca 26-063771): chiều dài trục ≥ 10, tính bằng trung bình độ dài hai cạnh. Với lỗ dài thẳng chiều dài trục chính là tâm đến tâm.
-   - Lỗ vuông hoặc lỗ hình khác: cạnh lớn nhất ≥ 15.
+   - Lỗ vuông hoặc lỗ hình khác: cạnh lớn nhất ≥ 15. Lỗ nghiêng (mục 4.3.6) đo kích thước theo hướng cạnh của lỗ, không theo Ox/Oy (từ 05-12-2026, ca 26-074232: hình thoi có khung bao theo trục 18.5 mm nhưng cạnh thật khoảng 14.1 mm nên không có joint).
 2. Độ rộng joint lỗ theo bảng mục 2. Với SS bằng 0 nhưng vẫn áp dụng quy tắc vị trí.
 3. **Thứ tự ưu tiên vị trí joint (cao xuống thấp):**
    1. Cách các biên dạng xung quanh (biên ngoài và lỗ khác) hơn 3 mm.
@@ -205,6 +210,9 @@ NC của phần mềm khớp từng dòng với các ví dụ sau (trừ dòng t
 | Vi_Du_27 (26-067424) | SUS dày 3, rãnh đứng ngắn không joint vào đầu trên (4.3.2); lỗ dài cong cắt trước hai rãnh thẳng vì diện tích chênh < 6% (mục 3) |
 | Vi_Du_28 (26-069514) | SUS dày 6, kegaki có hai đầu chạm biên, đục ở đầu trên cạnh bao ngoài cùng (mục 4.1.3) |
 | Vi_Du_29 (26-069742) | SS dày 12, lỗ nêm có cung đỉnh 162° không tính phần nhô (4.3.1); lỗ tam giác xét theo trục (4.3.3) |
+| Vi_Du_30 (26-073589) | SUS dày 4, phôi dạng bánh răng đục ở góc 225° (4.4.6); hai lỗ cách bằng nhau thì cắt lỗ thấp trước (3.5) |
+| Vi_Du_31 (26-073707) | SUS dày 2 (tên file gốc ghi SS-t2, mẫu T dùng thông số SUS), 4 lỗ hình quạt có cung lõm (4.3.10) |
+| Vi_Du_32 (26-074232) | SUS dày 6, lỗ hình thoi bo góc là lỗ nghiêng, vào cạnh dưới-trái, không joint (4.3.6, 5.1) |
 | NC_Tool_Fix: 26-062754 | Thông số CU (6, 0.7), lỗ chữ nhật xoay 45° vào giữa cạnh từ đỉnh thấp nhất (mục 4.3.6) |
 | NC_Tool_Fix: 26-062203 | SS dày 6, kegaki hở chạm cạnh vát, kéo dài theo hướng đường (mục 4.1.3) |
 
@@ -236,3 +244,5 @@ NC của phần mềm khớp từng dòng với các ví dụ sau (trừ dòng t
 | 14-11-2026 | Vật liệu A1050 và ＡＬその他 tính như nhôm (mục 2.1); không tự xoay hình, giữ nguyên hướng DXF (mục 4.4.4) |
 | 14-11-2026 | Theo 4 ca Fix_Update: biên không có cạnh thẳng đứng chạm điểm trái nhất (cả cạnh xiên) đục ở cạnh đáy (4.4.8); lỗ tròn cách biên đúng 3 mm vẫn dùng (4.3.7); lỗ rãnh đứng không joint vào đầu trên, có joint vào đầu dưới, phần nhô không xếp theo hướng tâm (4.3.2); diện tích chênh < 6% coi là bằng nhau khi xếp thứ tự lỗ (3.5). Thêm Vi_Du_24..27 |
 | 28-11-2026 | Theo 2 ca Fix_Update: kegaki hai đầu chạm biên đục ở đầu trên cạnh bao ngoài cùng (4.1.3); phần nhô lỗ cần tổng góc ≥ 170°, cung bo đỉnh nhọn không tính (4.3.1); lỗ tam giác xét theo trục thay cho cạnh dài nhất (4.3.3). Thêm Vi_Du_28, 29 |
+| 05-12-2026 | Đối tượng lạ (màu khác by layer/xanh lá/đỏ, POINT đỏ, loại đối tượng chưa có quy tắc, INSERT thiếu khối) báo lỗi thay vì bỏ qua (mục 1.10), theo ca 26-074047 có 1 LINE màu vàng |
+| 05-12-2026 | Theo 3 ca Fix_Update: lỗ nghiêng nhận bo góc R ≤ 5, bằng nhau thì trái nhất (4.3.6) và đo kích thước theo hướng cạnh khi xét joint (5.1); lỗ có cung lõm vào cạnh thẳng dài nhất, bằng nhau thì cạnh ngay trước cung lõm (4.3.10); phôi dạng bánh răng dùng quy tắc 225° (4.4.6); lỗ cách bằng nhau thì cắt lỗ thấp trước (3.5). Thêm Vi_Du_30..32 |

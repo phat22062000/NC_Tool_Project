@@ -227,7 +227,7 @@ namespace NCTool
             var tr = new RectangleF(r.X + 48, r.Y + 6, r.Width - 54, r.Height / 2 - 4);
             var sr = new RectangleF(r.X + 48, r.Y + r.Height / 2 - 2, r.Width - 54, r.Height / 2 - 4);
             using (var fb = new Font(Font.FontFamily, 14f, FontStyle.Bold)) using (var b = new SolidBrush(Theme.Text)) g.DrawString(f.Base, fb, b, tr, Gfx.Left);
-            string sub = err ? (f.Row == null && f.Prims != null ? "Mã không có trong Excel" : (f.Error ?? "Lỗi")) : f.Row.Group + " · " + f.Row.MaterialText + " · t" + f.Row.Thick.ToString("0.##", CultureInfo.InvariantCulture);
+            string sub = err ? (f.Row == null && f.Prims != null ? "Mã không có trong Excel" : (f.Error ?? "Lỗi").Split('\n')[0]) : f.Row.Group + " · " + f.Row.MaterialText + " · t" + f.Row.Thick.ToString("0.##", CultureInfo.InvariantCulture);
             using (var sf = new Font(Font.FontFamily, 11f)) using (var b = new SolidBrush(err ? Theme.Danger : Theme.Muted)) g.DrawString(sub, sf, b, sr, Gfx.Left);
         }
     }

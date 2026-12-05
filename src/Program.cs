@@ -321,7 +321,7 @@ namespace NCTool
                 tiles.Values = new[] { "—", "—", "—", "—" }; tiles.Invalidate();
                 nc.Text = "";
                 if (f == null) warn.Items.Add(new Msg { Kind = 0, Text = "Chưa có file. Kéo thả file .dxf vào cửa sổ hoặc bấm \"+\"." });
-                else warn.Items.Add(new Msg { Kind = 2, Text = f.Error });
+                else foreach (var line in (f.Error ?? "Lỗi").Split('\n')) if (line.Trim() != "") warn.Items.Add(new Msg { Kind = 2, Text = line.TrimEnd('\r') });   // loi nhieu dong: moi dong mot muc
                 return;
             }
             var r = f.Result;
