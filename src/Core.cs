@@ -712,7 +712,7 @@ namespace NCTool
         // Danh sach diem vao theo thu tu uu tien: (1) nua tron / mui nhon loi (tong goc >= 150 do), ban kinh nho truoc,
         // cung ban kinh thi lo ngang: trai nhat, lo dung: thap nhat; (2) tam giac: giua canh thang dai nhat;
         // (3) quy tac cu (trai nhat / thap nhat); (4) trung diem cac canh va cung (dung khi can xoay joint)
-        static List<Pick> EntryCandidates(List<Seg> loop, bool vertTop)
+        static List<Pick> EntryCandidates(List<Seg> loop, bool vertTop, double minEdge)
         {
             var res = new List<Pick>(); int n = loop.Count; if (n == 0) return res;
             Action<Pick> add = pk => { if (!res.Any(x => Dist(x.Pt, pk.Pt) < 1e-6)) res.Add(pk); };
@@ -765,7 +765,7 @@ namespace NCTool
             if (tilt)
             {
                 // canh ngan nhat (sai so 0.01), bang nhau thi canh thap nhat (trung diem Y nho nhat, sai so 0.01), van bang thi trai nhat - ca 26-062754, 26-065394, 26-074232
-                var lsT = loop.Where(x => x.T == 'L').ToList();
+                var lsT = loop.Where(x => x.T == 'L').ToList(); if (lsT.Any(x => Dist(x.P, x.Q) >= minEdge - 1e-6)) lsT = lsT.Where(x => Dist(x.P, x.Q) >= minEdge - 1e-6).ToList();   // canh qua ngan (< piercing lo) khong dung de vao (ca 26-076799)
                 double minL = lsT.Min(x => Dist(x.P, x.Q));
                 var shortT = lsT.Where(x => Dist(x.P, x.Q) <= minL + 0.01).ToList();
                 double minMy = shortT.Min(x => (x.P[1] + x.Q[1]) / 2);
@@ -1229,13 +1229,21 @@ namespace NCTool
                             double su = pts.Max(p => p[0] * ux + p[1] * uy) - pts.Min(p => p[0] * ux + p[1] * uy), sv = pts.Max(p => -p[0] * uy + p[1] * ux) - pts.Min(p => -p[0] * uy + p[1] * ux);
                             sz = Math.Max(su, sv);
                         }
-                        hasJ = sz >= 15 - 1e-9;
+                        if (!ccw.Any(x => x.T == 'L'))
+                        {
+                            // lo chi gom cung (vd lo o khoa) xu ly nhu lo dai: khoang cach tam-tam xa nhat giua cac cung >= 10 moi co joint (ca 26-076146)
+                            var cens = new List<double[]>();
+                            foreach (var x in ccw) if (!cens.Any(q => Dist(q, x.C) < 1e-3)) cens.Add(x.C);
+                            double cc2 = 0; for (int i1 = 0; i1 < cens.Count; i1++) for (int i2 = i1 + 1; i2 < cens.Count; i2++) cc2 = Math.Max(cc2, Dist(cens[i1], cens[i2]));
+                            hasJ = cc2 >= 10 - 1e-9;
+                        }
+                        else hasJ = sz >= 15 - 1e-9;
                     }
                 }
                 double jt = (hasJ && !isSS) ? jointHole : 0;
                 // Diem vao: uu tien phan bien dang nho nhot ra; lo hinh tam giac vao giua canh thang dai nhat.
                 // Joint nam gan (<= 3 mm) bien ngoai hoac lo khac thi xoay sang diem vao khac.
-                var cands = EntryCandidates(ccw, !hasJ);
+                var cands = EntryCandidates(ccw, !hasJ, pierceHole);
                 Pick sel = cands[0];
                 if (hasJ)
                 {
@@ -1257,7 +1265,16 @@ namespace NCTool
                 }                var r = SplitAtPoint(ccw, sel.Pt);
                 var bh = LoopBBox(ccw);   // diem duc cach diem vao toi da bang piercing lo, khong qua nua be rong vuong goc voi huong duc
                 double perp = Math.Abs(sel.Dir[0]) >= Math.Abs(sel.Dir[1]) ? (bh.Y1 - bh.Y0) : (bh.X1 - bh.X0);
-                double dpi = (sel.R.HasValue && sel.R.Value < pierceHole) ? sel.R.Value : Math.Min(pierceHole, perp / 2);
+                double effHalf = perp / 2;
+                if (!sel.R.HasValue) for (int ix = 0; ix < ccw.Count; ix++) if (ccw[ix].T == 'L' && OnSeg(ccw[ix], sel.Pt, 1e-4))
+                {
+                    // chieu dai canh vao, cong them doan tiep tuyen cua cung bo goc R <= 5 hai dau
+                    double el = Dist(ccw[ix].P, ccw[ix].Q);
+                    foreach (int nb in new[] { (ix + ccw.Count - 1) % ccw.Count, (ix + 1) % ccw.Count })
+                        if (ccw[nb].T == 'A' && ccw[nb].R <= 5 + 1e-9 && ccw[nb].Ccw) el += ccw[nb].R * Math.Tan(ccw[nb].Sweep / 2);
+                    effHalf = el / 2; break;
+                }   // vao canh thang: nua chieu dai canh vao (ca 26-074987, 26-076739)
+                double dpi = (sel.R.HasValue && sel.R.Value < pierceHole) ? sel.R.Value : Math.Min(pierceHole, effHalf);
                 double[] pp = Pt(sel.Pt[0] + sel.Dir[0] * dpi, sel.Pt[1] + sel.Dir[1] * dpi);                return new Op { Area = area, Pp = pp, St = r.St, Segs = r.Loop, Code = code, Joint = jt, HasJoint = hasJ };
             };
             foreach (var L in A.Holes)
@@ -1312,10 +1329,12 @@ namespace NCTool
             {
                 var ends = Endpoints(L);
                 if (ends.Count != 2) throw new NCError("Khe cắt không phải 1 đường hở đơn");
-                var outs = ends.Where(e => !Inside(e, sg)).ToList();
+                var outs = ends.Where(e => !Inside(e, sg) || A.Holes.Any(hl => Inside(e, Chain(hl)))).ToList();   // dau khong nam trong vat lieu: ngoai phoi hoac trong lo (ca 26-074752)
                 if (outs.Count != 1) warnings.Add("Khe cắt có " + (outs.Count == 0 ? "cả 2 đầu nằm trong" : "cả 2 đầu nằm ngoài") + " chi tiết: chọn đầu " + Fmt(ends[0][0]) + "," + Fmt(ends[0][1]) + " để đục, hãy kiểm tra");
                 var st = outs.Count == 1 ? outs[0] : ends[0];
-                slits.Add(new Op { Pp = st, Segs = ChainOpenFrom(L, st), Code = 9010, G41 = true });
+                var sseq = ChainOpenFrom(L, st); double[] spp = st;
+                if (ExtendOut(st, sg, 3) != null) { var stg = TanAt(sseq[0], false); spp = Pt(st[0] - 3 * stg[0], st[1] - 3 * stg[1]); sseq.Insert(0, new Seg { T = 'L', P = spp, Q = st }); }   // dau cham bien ngoai: duc keo dai 3 mm nhu kegaki (ca 26-075801)
+                slits.Add(new Op { Pp = spp, Segs = sseq, Code = 9010, G41 = true });
             }
 
             // ---- phat NC ----
@@ -1388,7 +1407,7 @@ namespace NCTool
             var remH = holes.OrderBy(h => h.Area).ToList();
             while (remH.Count > 0)
             {
-                var grp = remH.Where(h => Math.Abs(h.Area - remH[0].Area) < Math.Max(1e-3, 0.06 * remH[0].Area)).ToList();
+                var grp = remH.Where(h => Math.Abs(h.Area - remH[0].Area) < Math.Min(5.0, Math.Max(1e-3, 0.06 * remH[0].Area))).ToList();
                 Op hh = grp.OrderBy(x => Math.Round(Dist(pos, x.Pp), 3)).ThenBy(x => Math.Round(x.Pp[1], 3)).ThenBy(x => x.Pp[0]).First();
                 remH.Remove(hh);
                 pierce(hh.Pp, hh.Code);

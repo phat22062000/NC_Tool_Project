@@ -1,6 +1,6 @@
 # Quy tắc của DXF To NC Conversion Tool
 
-Cập nhật lần cuối: 05-12-2026. File này được cập nhật mỗi khi có quy tắc mới.
+Cập nhật lần cuối: 15-12-2026. File này được cập nhật mỗi khi có quy tắc mới.
 
 ## 1. Đầu vào DXF: đọc và phân loại
 
@@ -63,7 +63,7 @@ Cập nhật lần cuối: 05-12-2026. File này được cập nhật mỗi khi
 2. Kẻ dấu (`9017`).
 3. Piercing xuyên màu xanh lá.
 4. Khe cắt (xanh lá).
-5. Các lỗ, theo diện tích tăng dần. Cùng diện tích thì chọn lỗ gần vị trí hiện tại nhất. **Diện tích chênh nhau dưới 6% được coi là cùng diện tích** (từ 14-11-2026, ca 26-067424: lỗ dài cong 52.4 mm² và hai lỗ dài thẳng 49.6 mm² chênh 5.6%, mẫu T cắt lỗ dài cong, là lỗ gần nhất, trước). **Nhiều lỗ cách vị trí hiện tại bằng nhau** (sai số 0.001 mm) thì chọn lỗ có điểm đục Y nhỏ hơn, rồi X nhỏ hơn (từ 05-12-2026, ca 26-073589: hai lỗ φ4.2 tại (48.369, 68.369) và (68.369, 48.369) cách gốc bằng nhau, T cắt lỗ thấp hơn trước).
+5. Các lỗ, theo diện tích tăng dần. Cùng diện tích thì chọn lỗ gần vị trí hiện tại nhất. **Diện tích chênh nhau dưới 6% và dưới 5 mm² được coi là cùng diện tích** (6% từ 14-11-2026, thêm điều kiện dưới 5 mm² từ 15-12-2026, ca 26-067424: lỗ dài cong 52.4 mm² và hai lỗ dài thẳng 49.6 mm² chênh 5.6%, mẫu T cắt lỗ dài cong, là lỗ gần nhất, trước). Điều kiện dưới 5 mm² vì lỗ chênh nhiều mm² phải cắt đúng theo diện tích tăng dần: ca 26-074231 (rãnh cong 191.1 mm² cắt trước hình thoi 199.4 mm², chênh 4.3% nhưng 8.3 mm²), ca 26-074752 (lỗ chữ nhật 12167 mm² trước 12800 mm², chênh 5.2%), Vi_Du_26 (hai lỗ tròn 3.1 và 8.0 mm²). Ngưỡng 5 mm² là giá trị chọn giữa 2.8 (ca 26-067424) và 8.3, cần xem lại khi có thêm ca. **Nhiều lỗ cách vị trí hiện tại bằng nhau** (sai số 0.001 mm) thì chọn lỗ có điểm đục Y nhỏ hơn, rồi X nhỏ hơn (từ 05-12-2026, ca 26-073589: hai lỗ φ4.2 tại (48.369, 68.369) và (68.369, 48.369) cách gốc bằng nhau, T cắt lỗ thấp hơn trước).
 6. Biên ngoài, cắt cuối cùng.
 
 Trong cùng một nhóm, các đối tượng khác nhau được cắt theo thứ tự gần vị trí hiện tại nhất, bắt đầu từ gốc (0, 0).
@@ -78,7 +78,8 @@ Trong cùng một nhóm, các đối tượng khác nhau được cắt theo th�
 4. **Mọi kegaki, gồm đường thẳng, cung, vòng kín và đường tròn (từ 22-10-2026):** sau khi bật tia đánh dấu (`M98P9017`) không dùng bù dao `G41`. Dòng đầu tiên sau `M98P9017` là `G01` hoặc `G02` thường. Đã sửa `Vi_Du_1.nc` (1 khối) và `Vi_Du_2.nc` (3 khối).
 
 ### 4.2 Khe cắt (xanh lá)
-1. Đục tại đầu nằm ngoài chi tiết, cắt qua khe tới đầu kia, **không có `G41`** (từ 28-10-2026, theo ca 26-061922: sau `M98P9010` là `G01` thường). Nhiều khe thì chọn khe gần vị trí hiện tại nhất.
+1. Đục tại đầu **không nằm trong vật liệu**: đầu nằm ngoài chi tiết, hoặc nằm trong một lỗ (từ 15-12-2026, ca 26-074752: khe ở góc lỗ chữ nhật, đục ở đầu trong lỗ rồi cắt về phía vật liệu). Cắt qua khe tới đầu kia, **không có `G41`** (từ 28-10-2026, theo ca 26-061922: sau `M98P9010` là `G01` thường). Nhiều khe thì chọn khe gần vị trí hiện tại nhất.
+2. **Đầu đục chạm biên ngoài (từ 15-12-2026, ca 26-075801, 26-075805):** nếu đầu đục nằm đúng trên biên ngoài thì đục lùi 3 mm ra ngoài theo hướng ngược đoạn đầu của khe, sau `M98P9010` là `G01` tới điểm chạm biên rồi đi tiếp theo khe, vẫn không `G41`. Giống cách xử lý kegaki chạm biên (mục 4.1.3). Kích thước tiêu đề tính cả điểm đục lùi. Khe có đầu nằm hẳn ngoài phôi giữ nguyên.
 
 ### 4.3 Lỗ
 1. **Điểm vào ưu tiên:** phần nhô nhỏ của lỗ, tức nửa tròn (tổng góc ≥ 170°), bán kính nhỏ nhất. Điểm vào là đỉnh của phần nhô. Từ 28-11-2026 cung bo của đỉnh nhọn (tổng góc 150–170°) không còn tính là phần nhô (ca 26-069742: lỗ hình nêm, cung R3 ở đỉnh quét 162°, mẫu T vào giữa cạnh đáy). Trước đây ngưỡng là 150°.
@@ -86,8 +87,9 @@ Trong cùng một nhóm, các đối tượng khác nhau được cắt theo th�
 3. **Lỗ hình tam giác** (có 3 cạnh thẳng dài, kể cả có bo góc) **xét theo trục** (từ 28-11-2026, ca 26-069742): lỗ đứng (cao > rộng) vào giữa cạnh quay xuống dưới nhiều nhất (cạnh đáy); lỗ ngang hoặc vuông (rộng ≥ cao) vào giữa cạnh quay sang trái nhiều nhất. Hai cạnh quay như nhau thì lấy cạnh dài hơn. Ca 26-069742: lỗ nêm hẹp cao vào giữa cạnh đáy (339.982, 12); lỗ tam giác vuông 98 × 98 vào giữa cạnh huyền quay về trái (263.479, 63.369). Trước đây quy tắc là "giữa cạnh thẳng dài nhất".
 4. **Lỗ không có phần nhô (chữ nhật, chữ nhật bo góc, vuông) xét theo trục trước:** lỗ ngang hoặc vuông (rộng ≥ cao) vào giữa cạnh trái; lỗ đứng (cao > rộng) vào giữa cạnh đáy. Thứ tự trái, phải, đáy, đỉnh ở mục 5 chỉ dùng để chọn vị trí khác khi vị trí theo trục cách biên dạng khác ≤ 3 mm.
 5. **Điểm vào không bao giờ trùng đỉnh hoặc đầu đoạn:** nếu trùng (kể cả lệch dưới 0.001 mm do DXF) thì dời sang giữa cạnh. Không xuất đoạn cung dài 0. Sai số vị trí trái nhất hoặc thấp nhất khi so điểm vào là 0.01 mm.
-6. **Lỗ nghiêng (ca 26-062754, 26-065394):** lỗ toàn cạnh thẳng, không cạnh nào song song Ox hoặc Oy, không có phần nhô nhỏ và không phải tam giác (ví dụ hình chữ nhật xoay). Từ 05-12-2026 lỗ có bo góc R ≤ 5 cũng tính là lỗ nghiêng nếu mọi cạnh thẳng đều xiên (ca 26-074232: lỗ hình thoi bo R1). Vào giữa **cạnh ngắn nhất** (sai số 0.01 mm); các cạnh ngắn bằng nhau thì lấy cạnh thấp nhất (trung điểm có Y nhỏ nhất, sai số 0.01 mm); vẫn bằng nhau thì lấy cạnh **trái nhất** (ca 26-074232: hai cạnh dưới của hình thoi cao bằng nhau, vào cạnh dưới-trái tại (20.015, 20.015)). Đục vào trong lỗ vuông góc với cạnh đó. Trước 03-11-2026 quy tắc là "cạnh xuất phát từ đỉnh thấp nhất", trùng với quy tắc này ở ca 26-062754 nhưng sai ở ca 26-065394.
-8. **Điểm đục trong lỗ:** nếu bán kính của phần nhô nhỏ hơn piercing lỗ thì đục ở tâm cung đó. Ngược lại đục cách điểm vào bằng nhỏ hơn giữa piercing lỗ và nửa bề rộng vuông góc với hướng đục. Hướng đục đi vào trong lỗ.
+6. **Lỗ nghiêng (ca 26-062754, 26-065394):** lỗ toàn cạnh thẳng, không cạnh nào song song Ox hoặc Oy, không có phần nhô nhỏ và không phải tam giác (ví dụ hình chữ nhật xoay). Từ 05-12-2026 lỗ có bo góc R ≤ 5 cũng tính là lỗ nghiêng nếu mọi cạnh thẳng đều xiên (ca 26-074232: lỗ hình thoi bo R1). Vào giữa **cạnh ngắn nhất** (sai số 0.01 mm); các cạnh ngắn bằng nhau thì lấy cạnh thấp nhất (trung điểm có Y nhỏ nhất, sai số 0.01 mm); **chỉ xét cạnh có chiều dài ≥ piercing lỗ** (6 mm với SS dày 6), nếu không có cạnh nào đủ dài thì xét mọi cạnh (từ 15-12-2026, ca 26-076799: lỗ 7 cạnh có cạnh 4 mm và hai cạnh 6 mm, T bỏ cạnh 4 mm, chọn cạnh 6 mm thấp hơn, giữa cạnh tại (17.176, 17.003); ngưỡng suy ra từ một ca, T chỉ cho biết nằm giữa 4 và 6 mm); vẫn bằng nhau thì lấy cạnh **trái nhất** (ca 26-074232: hai cạnh dưới của hình thoi cao bằng nhau, vào cạnh dưới-trái tại (20.015, 20.015)). Đục vào trong lỗ vuông góc với cạnh đó. Trước 03-11-2026 quy tắc là "cạnh xuất phát từ đỉnh thấp nhất", trùng với quy tắc này ở ca 26-062754 nhưng sai ở ca 26-065394.
+8. **Khoảng đục khi vào giữa cạnh thẳng (từ 15-12-2026, ca 26-074987, 26-076739):** khoảng đục = nhỏ hơn giữa piercing lỗ và **nửa chiều dài cạnh vào**, trong đó chiều dài cạnh cộng thêm đoạn tiếp tuyến R·tan(góc quét/2) của cung bo góc R ≤ 5 ở hai đầu cạnh. Ca 26-074987: cạnh vào 5.36 mm nên đục cách 2.68 mm (không phải 5.97 theo khung bao). Ca 26-076739: cạnh 6 mm nên đục cách 3 mm. Lỗ chữ nhật vào giữa cạnh không đổi vì chiều dài cạnh bằng kích thước khung bao; lỗ nêm Vi_Du_29 vẫn cách 10 vì cạnh đáy cộng bo góc dài 25.4 mm.
+   **Điểm đục trong lỗ:** nếu bán kính của phần nhô nhỏ hơn piercing lỗ thì đục ở tâm cung đó. Ngược lại đục cách điểm vào bằng nhỏ hơn giữa piercing lỗ và nửa bề rộng vuông góc với hướng đục. Hướng đục đi vào trong lỗ.
 7. **Lỗ tròn:** điểm vào thử lần lượt bên trái, bên phải, phía dưới, phía trên và lấy vị trí đầu tiên cách biên dạng khác (biên ngoài và lỗ khác) **từ 3 mm trở lên** (từ 14-11-2026 tính cả đúng 3 mm; ca 26-067249: lỗ cách mép đúng 3 mm vẫn vào bên trái). Mọi lỗ tròn đều áp dụng, kể cả lỗ nhỏ không có joint. Nếu cả bốn vị trí đều ≤ 3 mm thì vào bên trái (lỗ có joint thì chọn vị trí xa nhất). Ca 26-063378: lỗ φ6 tâm (5, 11) cách mép trái 2 mm nên vào bên phải tại (8, 11), piercing tại tâm.
 9. Lỗ cắt ngược chiều kim đồng hồ, `G01G41` tới điểm vào. Lỗ tròn cắt `G03`.
 10. **Lỗ có cung lõm (từ 05-12-2026, ca 26-073707):** lỗ không có phần nhô, không phải tam giác hay lỗ nghiêng, mà có cung lõm R > 5 (cung ôm quanh phần vật liệu, cắt `G02` trong lỗ; ví dụ lỗ hình quạt vành khăn). Vào giữa cạnh thẳng dài nhất. Nhiều cạnh dài bằng nhau (sai số 0.01 mm) thì lấy cạnh đứng **ngay trước cung lõm** theo chiều cắt ngược chiều kim đồng hồ, bỏ qua các cung bo góc lồi nhỏ hơn cung lõm. Ca 26-073707: 4 lỗ quạt đối xứng, lỗ trên-phải vào cạnh trái, trên-trái vào cạnh đáy, dưới-trái vào cạnh phải, dưới-phải vào cạnh trên. Quy tắc này đứng trước quy tắc theo trục (4.3.4). Rút ra từ 4 lỗ đối xứng của một ca, nên cần kiểm tra thêm khi gặp lỗ có cung lõm khác.
@@ -125,6 +127,7 @@ Piercing ngoài nằm ngoài biên, cách đúng bằng piercing ngoài, dẫn v
    - Lỗ tròn Ø ≥ 50.
    - Lỗ dài (hai nửa tròn và hai cạnh thẳng): tâm đến tâm ≥ 10.
    - Lỗ dài cong (hai đầu bo tròn cùng bán kính, hai cạnh là cung; ca 26-063771): chiều dài trục ≥ 10, tính bằng trung bình độ dài hai cạnh. Với lỗ dài thẳng chiều dài trục chính là tâm đến tâm.
+   - Lỗ chỉ gồm cung, không có cạnh thẳng, không phải lỗ dài (ví dụ lỗ "ổ khóa": vòng R8 giao vòng R3.5; ca 26-076146, từ 15-12-2026): xử lý như lỗ dài, khoảng cách **tâm đến tâm xa nhất giữa các cung ≥ 10** mới có joint. Ca 26-076146: tâm (162.5, 12.5) và (169.5, 12.5) cách nhau 7 mm nên không có joint, lỗ chữ nhật cùng file vẫn có joint 0.7 (không phải quy tắc khách 824).
    - Lỗ vuông hoặc lỗ hình khác: cạnh lớn nhất ≥ 15. Lỗ nghiêng (mục 4.3.6) đo kích thước theo hướng cạnh của lỗ, không theo Ox/Oy (từ 05-12-2026, ca 26-074232: hình thoi có khung bao theo trục 18.5 mm nhưng cạnh thật khoảng 14.1 mm nên không có joint).
 2. Độ rộng joint lỗ theo bảng mục 2. Với SS bằng 0 nhưng vẫn áp dụng quy tắc vị trí.
 3. **Thứ tự ưu tiên vị trí joint (cao xuống thấp):**
@@ -213,6 +216,14 @@ NC của phần mềm khớp từng dòng với các ví dụ sau (trừ dòng t
 | Vi_Du_30 (26-073589) | SUS dày 4, phôi dạng bánh răng đục ở góc 225° (4.4.6); hai lỗ cách bằng nhau thì cắt lỗ thấp trước (3.5) |
 | Vi_Du_31 (26-073707) | SUS dày 2 (tên file gốc ghi SS-t2, mẫu T dùng thông số SUS), 4 lỗ hình quạt có cung lõm (4.3.10) |
 | Vi_Du_32 (26-074232) | SUS dày 6, lỗ hình thoi bo góc là lỗ nghiêng, vào cạnh dưới-trái, không joint (4.3.6, 5.1) |
+| Vi_Du_33 (26-074231) | SS dày 3.2, rãnh cong cắt trước hình thoi vì diện tích 191.1 < 199.4 mm² (3.5) |
+| Vi_Du_34 (26-074752) | SUS dày 5, 4 khe cắt trong lỗ đục ở đầu trong lỗ (4.2.1), lỗ cắt theo diện tích tăng dần (3.5) |
+| Vi_Du_35 (26-074987) | AL dày 2, vào cạnh nhỏ 5.36 mm nên đục cách 2.68 mm (4.3.8) |
+| Vi_Du_36 (26-075801) | SS dày 2.3, khe cắt chạm biên đục lùi 3 mm (4.2.2) |
+| Vi_Du_37 (26-075805) | SS dày 2.3, như trên, phôi dạng đối xứng |
+| Vi_Du_38 (26-076146) | AL dày 2, lỗ ổ khóa tâm-tâm 7 mm không joint (5.1) |
+| Vi_Du_39 (26-076739) | SS dày 6, lỗ nghiêng vào cạnh 6 mm, đục cách 3 mm (4.3.8) |
+| Vi_Du_40 (26-076799) | SS dày 6, lỗ 7 cạnh bỏ cạnh 4 mm, vào cạnh 6 mm thấp hơn (4.3.6) |
 | NC_Tool_Fix: 26-062754 | Thông số CU (6, 0.7), lỗ chữ nhật xoay 45° vào giữa cạnh từ đỉnh thấp nhất (mục 4.3.6) |
 | NC_Tool_Fix: 26-062203 | SS dày 6, kegaki hở chạm cạnh vát, kéo dài theo hướng đường (mục 4.1.3) |
 
@@ -246,3 +257,4 @@ NC của phần mềm khớp từng dòng với các ví dụ sau (trừ dòng t
 | 28-11-2026 | Theo 2 ca Fix_Update: kegaki hai đầu chạm biên đục ở đầu trên cạnh bao ngoài cùng (4.1.3); phần nhô lỗ cần tổng góc ≥ 170°, cung bo đỉnh nhọn không tính (4.3.1); lỗ tam giác xét theo trục thay cho cạnh dài nhất (4.3.3). Thêm Vi_Du_28, 29 |
 | 05-12-2026 | Đối tượng lạ (màu khác by layer/xanh lá/đỏ, POINT đỏ, loại đối tượng chưa có quy tắc, INSERT thiếu khối) báo lỗi thay vì bỏ qua (mục 1.10), theo ca 26-074047 có 1 LINE màu vàng |
 | 05-12-2026 | Theo 3 ca Fix_Update: lỗ nghiêng nhận bo góc R ≤ 5, bằng nhau thì trái nhất (4.3.6) và đo kích thước theo hướng cạnh khi xét joint (5.1); lỗ có cung lõm vào cạnh thẳng dài nhất, bằng nhau thì cạnh ngay trước cung lõm (4.3.10); phôi dạng bánh răng dùng quy tắc 225° (4.4.6); lỗ cách bằng nhau thì cắt lỗ thấp trước (3.5). Thêm Vi_Du_30..32 |
+| 15-12-2026 | Theo 8 ca Fix_Update: khe cắt đục ở đầu trong lỗ (4.2.1) và đục lùi 3 mm khi chạm biên (4.2.2); khoảng đục theo nửa chiều dài cạnh vào (4.3.8); lỗ nghiêng chỉ xét cạnh ≥ piercing lỗ (4.3.6); lỗ chỉ gồm cung xét theo tâm-tâm ≥ 10 (5.1); dung sai diện tích thêm điều kiện dưới 5 mm² (3.5). Thêm Vi_Du_33..40 |
