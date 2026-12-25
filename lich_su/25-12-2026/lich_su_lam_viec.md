@@ -33,3 +33,12 @@ Kiểm tra: Vi_Du_1..43 vẫn 42/43 khớp, Vi_Du_2 giống bản cũ; bảy DXF
 - Mục 4.4.4 và 4.4.8 sửa lại câu "tự dời về gốc"; bỏ "dời gốc" khỏi danh sách cảnh báo còn giữ.
 
 Kiểm tra: Vi_Du_1..43 vẫn 42/43 khớp, Vi_Du_2 giống bản cũ, không ví dụ nào báo lỗi mới. Chín DXF thử tay: hợp lệ chạy; LINE trùng hoàn toàn, LINE chồng một phần, CIRCLE trùng, ARC chồng, POINT trùng, kegaki đỏ đè lên biên, hình đặt tại (100, 50) đều báo lỗi đúng; hai cung nửa vòng chạm nhau không báo chồng. Chưa build `NC_Tool.exe`.
+
+## Đối chiếu tọa độ NC với DXF (mục 1.12)
+Bạn yêu cầu đảm bảo tọa độ mọi đối tượng DXF khớp với NC. Thêm `VerifyNc` chạy cuối `Generate`: đọc lại phần thân NC (G00/G01/G02/G03, `M98P`), dựng đoạn cắt rồi đối chiếu hai chiều với DXF đã đọc bằng chỉ mục lưới (`GeoIndex`) để nhanh.
+
+- DXF sang NC: lấy mẫu mỗi LINE, ARC, CIRCLE (mỗi 2 mm), điểm nào không nằm trong 0.03 mm của đường cắt NC thì báo lỗi, trừ khe joint cuối đường cắt. POINT phải có điểm đục đúng mã.
+- NC sang DXF: mỗi đoạn cắt phải nằm trên DXF, cho phép tối đa 3 lệnh đầu của mỗi đường cắt là đường dẫn vào.
+- Sai số 0.03 mm = nối đầu mút 0.02 mm + làm tròn 3 số lẻ.
+
+Kiểm tra: Vi_Du_1..43 vẫn 42/43 khớp, không ví dụ nào bị báo lỗi, thời gian tăng khoảng 1 giây trên 43 file. Thử cố ý làm sai NC trên 3 ví dụ: dời một điểm 0.5 mm và xóa nguyên một khối cắt đều bị bắt (nêu đúng đối tượng và tọa độ thiếu); dời 0.02 mm thì cho qua vì nằm trong sai số. Giới hạn: đối chiếu với DXF đã đọc, không so lại từng thực thể gốc, nên lỗi ở bước đọc DXF (OCS, INSERT, spline) không bị bắt ở đây. Chưa build `NC_Tool.exe`.

@@ -236,3 +236,128 @@
 +             if (Math.Abs(chShift[0]) > 1e-2 || Math.Abs(chShift[1]) > 1e-2)   // hinh khong dat tai goc toa do: bao loi, khong tu doi goc (muc 1.11)
 +                 throw new NCError("Hình không đặt tại gốc tọa độ: góc dưới trái của phôi đang ở (" + Fmt(-chShift[0]) + ", " + Fmt(-chShift[1]) + "), cần ở (0, 0). Hãy dời hình về gốc trong DXF.");
 ```
+
+
+## 05:01 - bien dich thanh cong (mcs/mono; NC_Tool.exe chua build lai)
+```diff
+--- Core.cs
++         // ---------- Doi chieu NC voi DXF (muc 1.12) ----------
++         // Chi muc luoi de hoi "diem p co nam trong tol cua doan nao khong" nhanh
++         class GeoIndex
++         {
++             const double CS = 10; Dictionary<long, List<Seg>> g = new Dictionary<long, List<Seg>>();
++             static long K(int cx, int cy) { return ((long)cx << 32) ^ (uint)cy; }
++             public GeoIndex(List<Seg> segs)
++             {
++                 foreach (var sg in segs)
++                 {
++                     double len = sg.T == 'L' ? Dist(sg.P, sg.Q) : sg.R * sg.Sweep;
++                     int n = Math.Max(1, (int)Math.Ceiling(len / (CS / 2)));
++                     var keys = new HashSet<long>();
++                     for (int i = 0; i <= n; i++)
++                     {
++                         double[] q = SegAt(sg, (double)i / n);
++                         int cx = (int)Math.Floor(q[0] / CS), cy = (int)Math.Floor(q[1] / CS);
++                         for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) keys.Add(K(cx + dx, cy + dy));
++                     }
++                     foreach (long k in keys) { List<Seg> l; if (!g.TryGetValue(k, out l)) g[k] = l = new List<Seg>(); l.Add(sg); }
++                 }
++             }
++             public bool Near(double[] p, double tol)
++             {
++                 List<Seg> l;
++                 if (!g.TryGetValue(K((int)Math.Floor(p[0] / CS), (int)Math.Floor(p[1] / CS)), out l)) return false;
++                 foreach (var sg in l) if (DistToSeg(sg, p) <= tol) return true;
++                 return false;
++             }
++         }
++         static double[] SegAt(Seg sg, double t)
++         {
++             if (sg.T == 'L') return Pt(sg.P[0] + (sg.Q[0] - sg.P[0]) * t, sg.P[1] + (sg.Q[1] - sg.P[1]) * t);
++             double a0 = Math.Atan2(sg.P[1] - sg.C[1], sg.P[0] - sg.C[0]), a = a0 + (sg.Ccw ? 1 : -1) * sg.Sweep * t;
++             return Pt(sg.C[0] + sg.R * Math.Cos(a), sg.C[1] + sg.R * Math.Sin(a));
++         }
++ 
++         // Doc lai NC vua tao va doi chieu voi DXF: (1) moi doi tuong DXF phai co duong cat NC trung toa do (tru khe joint o cuoi duong cat);
++         // (2) moi duong cat NC phai nam tren doi tuong DXF (tru toi da 3 doan dan vao dau moi duong cat). Sai so 0.03 mm.
++         static void VerifyNc(Prims P, List<string> body, double gap)
++         {
++             const double tol = 0.03;
++             var dxf = new List<Seg>(); var dxfCirc = new List<Seg>();
++             foreach (var g in P.Segs) if ((g.T == 'L' ? Dist(g.P, g.Q) : g.R * g.Sweep) >= 0.02) dxf.Add(g);
++             foreach (var c in P.Circles) dxfCirc.Add(new Seg { T = 'A', C = Pt(c.Cx, c.Cy), R = c.R, P = Pt(c.Cx + c.R, c.Cy), Q = Pt(c.Cx + c.R, c.Cy), Sweep = TAU, Ccw = true, Col = c.Col });
++             var dxfAll = new List<Seg>(dxf); dxfAll.AddRange(dxfCirc);
++             // ---- doc NC ----
++             var blocks = new List<List<Seg>>(); var pierces = new List<KeyValuePair<int, double[]>>(); var ends = new List<double[]>();
++             double[] cur = Pt(0, 0); List<Seg> blk = null;
++             foreach (string line in body)
++             {
++                 if (line.StartsWith("M98P")) { pierces.Add(new KeyValuePair<int, double[]>(int.Parse(line.Substring(4), Inv), cur)); blk = new List<Seg>(); blocks.Add(blk); continue; }
++                 if (line == "M121") { if (blk != null) ends.Add(cur); blk = null; continue; }
++                 var tk = Regex.Matches(line, @"([A-Z])(-?\d+\.?\d*|-?\.\d+)").Cast<Match>().Select(m => new KeyValuePair<char, double>(m.Groups[1].Value[0], double.Parse(m.Groups[2].Value, Inv))).ToList();
++                 int mv = -1; double x = cur[0], y = cur[1], I = 0, J = 0;
++                 foreach (var t in tk)
++                 {
++                     if (t.Key == 'G' && t.Value <= 3 && mv < 0) mv = (int)t.Value;
++                     else if (t.Key == 'X') x = t.Value; else if (t.Key == 'Y') y = t.Value; else if (t.Key == 'I') I = t.Value; else if (t.Key == 'J') J = t.Value;
++                 }
++                 if (mv < 0) continue;
++                 double[] q = Pt(x, y);
++                 if (mv == 0) { cur = q; continue; }
++                 Seg sgm;
++                 if (mv == 1) sgm = new Seg { T = 'L', P = cur, Q = q };
++                 else
++                 {
++                     double[] c = Pt(cur[0] + I, cur[1] + J); double r = Math.Sqrt(I * I + J * J), a0 = Math.Atan2(cur[1] - c[1], cur[0] - c[0]), a1 = Math.Atan2(q[1] - c[1], q[0] - c[0]);
++                     bool ccw = mv == 3; double sw = ccw ? Mod(a1 - a0, TAU) : Mod(a0 - a1, TAU); if (sw < 1e-9) sw = TAU;
++                     sgm = new Seg { T = 'A', C = c, R = r, P = cur, Q = q, Sweep = sw, Ccw = ccw };
++                 }
++                 if (blk != null) blk.Add(sgm);
++                 cur = q;
++             }
++             var ncAll = blocks.SelectMany(b => b).ToList();
++             var errs = new List<string>();
++             Func<double[], string> at = q => "(" + Fmt(q[0]) + ", " + Fmt(q[1]) + ")";
++             Func<Seg, string> nm = g => (g.T == 'L' ? "LINE" : (g.Sweep >= TAU - 1e-6 ? "CIRCLE" : "ARC")) + " (" + ColVN(g.Col) + ") " + at(g.P) + (g.T == 'L' || g.Sweep < TAU - 1e-6 ? " → " + at(g.Q) : " R" + Fmt(g.R));
++             // ---- (1) DXF -> NC ----
++             var ncIdx = new GeoIndex(ncAll);
++             foreach (var g in dxfAll)
++             {
++                 double len = g.T == 'L' ? Dist(g.P, g.Q) : g.R * g.Sweep; int n = Math.Min(400, Math.Max(4, (int)Math.Ceiling(len / 2)));
++                 for (int i = 0; i <= n; i++)
++                 {
++                     double[] q = SegAt(g, (double)i / n);
++                     if (ncIdx.Near(q, tol)) continue;
++                     if (ends.Any(e => Dist(e, q) <= gap + tol)) continue;   // khe joint o cuoi duong cat
++                     errs.Add("đối tượng DXF " + nm(g) + " không có trong NC, thiếu gần " + at(q)); break;
++                 }
++             }
++             var mk = new List<double[]>(P.Js); mk.AddRange(P.Marks.Values);
++             foreach (var pnt in P.Points)
++             {
++                 var q = Pt(pnt.X, pnt.Y);
++                 if (mk.Any(m => Dist(m, q) < 1e-3) || (pnt.Col != "L" && pnt.Col != "green")) continue;
++                 int code = pnt.Col == "L" ? 9016 : 9010;
++                 if (!pierces.Any(pc => pc.Key == code && Dist(pc.Value, q) <= tol)) errs.Add("POINT (" + ColVN(pnt.Col) + ") tại " + at(q) + " không có điểm đục M98P" + code + " trong NC");
++             }
++             // ---- (2) NC -> DXF ----
++             var dxfIdx = new GeoIndex(dxfAll);
++             Func<Seg, bool> onDxf = m =>
++             {
++                 double len = m.T == 'L' ? Dist(m.P, m.Q) : m.R * m.Sweep; int n = Math.Min(200, Math.Max(4, (int)Math.Ceiling(len / 1.0)));
++                 for (int i = 0; i <= n; i++) if (!dxfIdx.Near(SegAt(m, (double)i / n), tol)) return false;
++                 return true;
++             };
++             foreach (var b in blocks)
++             {
++                 if (b.Count == 0) continue;
++                 int i0 = b.FindIndex(m => onDxf(m));
++                 if (i0 < 0 || i0 > 3) { errs.Add("đường cắt NC " + nm(b[Math.Max(0, Math.Min(i0 < 0 ? 0 : 3, b.Count - 1))]) + " không nằm trên đối tượng DXF nào"); continue; }
++                 for (int k = i0 + 1; k < b.Count; k++) if (!onDxf(b[k])) { errs.Add("đường cắt NC " + nm(b[k]) + " không nằm trên đối tượng DXF nào"); break; }
++             }
++             if (errs.Count > 0)
++                 throw new NCError("Tọa độ NC không khớp DXF (sai số 0.03 mm), " + errs.Count + " chỗ: " + string.Join("; ", errs.Take(5)) + (errs.Count > 5 ? "; ..." : "") + ". Không tạo NC.");
++         }
++ 
++             VerifyNc(P, body, Math.Max(jointOut, jointHole));   // doi chieu toa do NC voi DXF (muc 1.12)
+```
