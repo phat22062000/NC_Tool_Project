@@ -263,7 +263,13 @@ namespace NCTool
                 if (f.MGroup == null) { f.MGroup = Groups[Math.Max(0, cmbMat.SelectedIndex)]; f.MThick = (double)nudThk.Value; }   // gia tri o thanh tren luc them file
                 f.Row = new MatRow { Code = f.Base, MaterialText = "Nhập Tay", Group = f.MGroup, Thick = f.MThick, Line = 0, Customer = tr != null ? tr.Customer : null };
             }
-            try { f.Error = null; f.Result = Core.Generate(f.Prims, f.Base, f.Row.Group, f.Row.Thick, f.Row.Customer); }
+            try
+            {
+                f.Error = null;
+                string bad = (!f.Override && table != null) ? table.BadReason(f.Base) : null;   // dong Excel cua ma nay sai: bao loi, khong chuyen doi (tru khi nguoi dung chinh tay)
+                if (bad != null) throw new NCError(bad);
+                f.Result = Core.Generate(f.Prims, f.Base, f.Row.Group, f.Row.Thick, f.Row.Customer);
+            }
             catch (NCError e) { f.Error = e.Message; }
             catch (Exception e) { f.Error = "Lỗi: " + e.Message; }
         }
@@ -391,7 +397,9 @@ namespace NCTool
                     if (args.Length >= 5) th = double.Parse(args[4], CultureInfo.InvariantCulture);
                     else
                     {
-                        var row = MatTable.Load(args[3]).Find(bn);
+                        var tbl = MatTable.Load(args[3]); string badRow = tbl.BadReason(bn);
+                        if (badRow != null) throw new NCError(badRow);
+                        var row = tbl.Find(bn);
                         if (row == null) throw new NCError("Mã " + bn + " không có trong Excel");
                         grp = row.Group; th = row.Thick; cus = row.Customer;
                     }

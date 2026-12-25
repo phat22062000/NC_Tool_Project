@@ -24,6 +24,7 @@ namespace NCTool
         public DateTime Stamp;
         public List<MatRow> Rows = new List<MatRow>();
         public List<string> Warnings = new List<string>();
+        public Dictionary<string, string> Bad = new Dictionary<string, string>();   // ma (Norm) -> ly do: dong Excel khong hop le hoac lap ma khac thong so; mã nay phai bao loi, khong chuyen doi
 
         static string Norm(string s)
         {
@@ -103,17 +104,44 @@ namespace NCTool
                 if (!ParseThick(cell(cThk), out t))
                 {
                     if (hdr < 0 && r == 0) continue;           // khong co tieu de: dong dau la tieu de
-                    T.Warnings.Add("Dòng " + (r + 1) + " (" + code + "): độ dày '" + cell(cThk) + "' không hợp lệ, bỏ qua");
+                    string m1 = "Dòng " + (r + 1) + " (" + code + "): độ dày '" + cell(cThk) + "' không hợp lệ";
+                    T.Warnings.Add(m1 + ", mã này không chuyển đổi được"); if (code != "") T.Bad[Norm(code)] = "Excel " + m1;
                     continue;
                 }
                 string g = GroupOf(mat);
-                if (g == null) { T.Warnings.Add("Dòng " + (r + 1) + " (" + code + "): vật liệu '" + mat + "' không nhận dạng được, bỏ qua"); continue; }
+                if (g == null)
+                {
+                    string m2 = "Dòng " + (r + 1) + " (" + code + "): vật liệu '" + mat + "' không nhận dạng được";
+                    T.Warnings.Add(m2 + ", mã này không chuyển đổi được"); if (code != "") T.Bad[Norm(code)] = "Excel " + m2;
+                    continue;
+                }
                 if (code == "") continue;
-                if (!seen.Add(Norm(code))) T.Warnings.Add("Mã " + code + " bị lặp trong Excel: dùng dòng đầu tiên");
+                if (!seen.Add(Norm(code)))
+                {
+                    var first = T.Rows.FirstOrDefault(x => Norm(x.Code) == Norm(code));
+                    string cu = cCus >= 0 ? cell(cCus) : "";
+                    if (first != null && (first.Group != g || Math.Abs(first.Thick - t) > 1e-9 || (first.Customer ?? "") != cu))
+                    {
+                        string m3 = "Mã " + code + " bị lặp trong Excel (dòng " + first.Line + " và dòng " + (r + 1) + ") với vật liệu, độ dày hoặc khách hàng khác nhau";
+                        T.Warnings.Add(m3 + ", mã này không chuyển đổi được"); T.Bad[Norm(code)] = m3;
+                    }
+                    else T.Warnings.Add("Mã " + code + " bị lặp trong Excel (cùng thông số): dùng dòng đầu tiên");
+                }
                 else T.Rows.Add(new MatRow { Code = code, MaterialText = mat, Group = g, Thick = t, Line = r + 1, Customer = cCus >= 0 ? cell(cCus) : "" });
             }
             if (T.Rows.Count == 0) throw new NCError("Không có dòng hợp lệ trong file Excel. Cần 3 cột: Mã DXF | Vật liệu | Độ dày.");
             return T;
+        }
+
+        // Ly do mã (ten file DXF) khong duoc chuyen doi vi dong Excel khong hop le / lap ma khac thong so; null neu khong co van de
+        public string BadReason(string baseName)
+        {
+            string b = Norm(baseName);
+            string r;
+            if (Bad.TryGetValue(b, out r)) return r;
+            if (Find(baseName) != null) return null;
+            var k = Bad.Keys.Where(x => b.StartsWith(x) || b.Contains(x)).OrderByDescending(x => x.Length).FirstOrDefault();
+            return k == null ? null : Bad[k];
         }
 
         // Tim dong theo ten file DXF (khong duoi): khop chinh xac, neu khong thi ma la phan dau/ nam trong ten file

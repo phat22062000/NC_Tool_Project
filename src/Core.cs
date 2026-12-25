@@ -1364,14 +1364,16 @@ namespace NCTool
             {
                 if (IsOpen(L)) slitLoops.Add(L); else holes.Add(loopHole(L, 9010));
             }
-            foreach (var L in A.Opens) { slitLoops.Add(L); warnings.Add("Có đường hở Layer 0 by layer: xử lý như khe cắt (M98P9010)"); }
+            if (A.Opens.Count > 0)   // duong ho by layer khong co quy tac (chi xanh la = khe cat, do = kegaki): bao loi, khong tao NC
+                throw new NCError("Có đường hở Layer 0 by layer (không phải màu xanh lá hoặc đỏ) tại " + string.Join(", ", A.Opens.SelectMany(L => Endpoints(L)).Take(6).Select(q => "(" + Fmt(q[0]) + ", " + Fmt(q[1]) + ")")) + ". Hãy nối kín hoặc đổi màu.");
             var slits = new List<Op>();
             foreach (var L in slitLoops)
             {
                 var ends = Endpoints(L);
                 if (ends.Count != 2) throw new NCError("Khe cắt không phải 1 đường hở đơn");
                 var outs = ends.Where(e => !Inside(e, sg) || A.Holes.Any(hl => Inside(e, Chain(hl)))).ToList();   // dau khong nam trong vat lieu: ngoai phoi hoac trong lo (ca 26-074752)
-                if (outs.Count != 1) warnings.Add("Khe cắt có " + (outs.Count == 0 ? "cả 2 đầu nằm trong" : "cả 2 đầu nằm ngoài") + " chi tiết: chọn đầu " + Fmt(ends[0][0]) + "," + Fmt(ends[0][1]) + " để đục, hãy kiểm tra");
+                if (outs.Count != 1)   // khong xac dinh duoc dau duc (muc 4.2.1 chi noi dau khong nam trong vat lieu): bao loi, khong tao NC
+                    throw new NCError("Khe cắt có " + (outs.Count == 0 ? "cả 2 đầu nằm trong vật liệu" : "cả 2 đầu nằm ngoài vật liệu hoặc trong lỗ") + " nên không xác định được đầu đục: (" + Fmt(ends[0][0]) + ", " + Fmt(ends[0][1]) + ") và (" + Fmt(ends[1][0]) + ", " + Fmt(ends[1][1]) + "). Hãy sửa khe cắt.");
                 var st = outs.Count == 1 ? outs[0] : ends[0];
                 var sseq = ChainOpenFrom(L, st); double[] spp = st;
                 if (ExtendOut(st, sg, 3) != null) { var stg = TanAt(sseq[0], false); spp = Pt(st[0] - 3 * stg[0], st[1] - 3 * stg[1]); sseq.Insert(0, new Seg { T = 'L', P = spp, Q = st }); }   // dau cham bien ngoai: duc keo dai 3 mm nhu kegaki (ca 26-075801)
@@ -1590,7 +1592,7 @@ namespace NCTool
                             if (ang <= la.Sweep + 1e-9)
                             {
                                 Ee = Pt(la.C[0] + la.R * Math.Cos(a225), la.C[1] + la.R * Math.Sin(a225)); nrm = Pt(Math.Cos(a225), Math.Sin(a225));
-                                warnings.Add("Phﾃｴi g蘯ｧn trﾃｲn (cﾃ｡c cung R" + Fmt(la.R) + " cﾃｹng tﾃ｢m khung bao): ﾄ黛ｻ･c t蘯｡i gﾃｳc 225ﾂｰ c盻ｧa cung, hﾆｰ盻嬾g ra ngoﾃi");
+                                warnings.Add("Phôi gần tròn (các cung R" + Fmt(la.R) + " cùng tâm khung bao): đục tại góc 225° của cung, hướng ra ngoài");
                                 break;
                             }
                         }
