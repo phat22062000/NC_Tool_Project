@@ -17,3 +17,12 @@ Bạn yêu cầu mọi điều bất thường chưa có trong quy tắc phải 
 - Sửa luôn chuỗi cảnh báo phôi gần tròn bị lỗi mã hóa ở `Core.cs`.
 
 Kiểm tra: biên dịch toàn bộ `src` bằng `mcs` (có cả giao diện); Vi_Du_1..43 vẫn 42/43 khớp (Vi_Du_2 là ca lệch cũ); thử tay khe cắt hai đầu trong vật liệu báo lỗi, khe hợp lệ vẫn chạy; CSV có dòng sai độ dày, mã lặp khác thông số báo lỗi, mã lặp cùng thông số vẫn chạy. Giao diện chưa chạy thử (chỉ biên dịch). Giới hạn: các nhánh dự phòng không phát cảnh báo vẫn tạo NC (mục 10.5).
+
+## Rà nhánh dự phòng (mục 1.11, 10.5)
+Đo bằng bản `Core.cs` gắn log chạy 43 ví dụ để biết nhánh nào đang được ví dụ dùng: lỗ chọn điểm vào bằng tầng 0..10 (phần nhô, tam giác, nghiêng, cung lõm), tầng 11 chỉ dùng cho lỗ có mọi cạnh thẳng song song trục (chữ nhật, chữ nhật bo góc, chữ L ở Vi_Du_35); nhánh "đỉnh giao" của phôi xiên chưa ca nào dùng; không ví dụ nào có lỗ ngoài biên, lỗ trong lỗ hay lỗ cắt nhau.
+
+- **Hình dạng lỗ:** nếu không có tầng nào của 4.3.1/4.3.3/4.3.6/4.3.10 mà lỗ cũng không phải đa giác song song trục (từ 4 cạnh, cung lồi) thì báo lỗi.
+- **Quan hệ hình học:** lỗ ngoài hoặc cắt biên ngoài, lỗ trong lỗ, hai lỗ cắt nhau báo lỗi (lấy mẫu điểm trên biên dạng, bỏ qua điểm cách biên dạng kia ≤ 0.01 mm).
+- **Giữ nguyên:** những nhánh đã có quy tắc hoặc chưa phân biệt được với trường hợp hợp lệ, liệt kê ở mục 10.5.
+
+Kiểm tra: Vi_Du_1..43 vẫn 42/43 khớp, Vi_Du_2 giống bản cũ; bảy DXF thử tay (lỗ chữ nhật + tròn hợp lệ chạy; lục giác, lỗ ngoài biên, lỗ cắt biên, lỗ trong lỗ, tròn trong lỗ, hai tròn cắt nhau báo lỗi đúng). Thời gian chạy 43 ví dụ không đổi đáng kể (khoảng 11 giây gồm cả khởi động mono). Chưa build `NC_Tool.exe`.

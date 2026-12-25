@@ -116,3 +116,54 @@
 +                         if (badRow != null) throw new NCError(badRow);
 +                         var row = tbl.Find(bn);
 ```
+
+
+## 04:53 - bien dich thanh cong (mcs/mono; NC_Tool.exe chua build lai)
+```diff
+--- Core.cs
++             {   // Quan he hinh hoc giua cac bien dang chua co quy tac: bao loi, khong tao NC (muc 1.11)
++                 //  - lo nam ngoai hoac cat bien ngoai; lo nam trong lo khac (dao vat lieu); hai lo cat nhau
++                 Func<double[], string> ori = q => "(" + Fmt(q[0] - chShift[0]) + ", " + Fmt(q[1] - chShift[1]) + ")";
++                 Func<Contour, List<double[]>> smp = k =>
++                 {
++                     var l = new List<double[]>();
++                     if (k.IsCircle) { for (int q = 0; q < 8; q++) l.Add(Pt(k.C[0] + k.R * Math.Cos(q * Math.PI / 4), k.C[1] + k.R * Math.Sin(q * Math.PI / 4))); return l; }
++                     foreach (var g in k.Loop)
++                     {
++                         if (g.T == 'A') { var ap = ArcPoints(g, 8); ap.RemoveAt(ap.Count - 1); l.AddRange(ap); }
++                         else { l.Add(g.P); l.Add(Pt((g.P[0] + g.Q[0]) / 2, (g.P[1] + g.Q[1]) / 2)); }
++                     }
++                     if (l.Count > 48) { int st = (int)Math.Ceiling(l.Count / 48.0); l = l.Where((q, i) => i % st == 0).ToList(); }
++                     return l;
++                 };
++                 Func<double[], Contour, int> rel = (q, k) =>   // 1 = trong, -1 = ngoai, 0 = tren bien (sai so 0.01 mm)
++                 {
++                     if (k.IsCircle) { double dc = Dist(q, k.C) - k.R; return dc < -0.01 ? 1 : (dc > 0.01 ? -1 : 0); }
++                     double dd = k.Loop.Min(g => DistToSeg(g, q)); if (dd <= 0.01) return 0;
++                     return Inside(q, k.Loop) ? 1 : -1;
++                 };
++                 var smps = contours.Select(k => smp(k)).ToList();
++                 for (int ia = 1; ia < contours.Count; ia++)
++                 {
++                     var bad = smps[ia].FirstOrDefault(q => rel(q, contours[0]) < 0);
++                     if (bad != null) throw new NCError("Có biên dạng (lỗ hoặc vòng kín) nằm ngoài hoặc cắt biên ngoài, gần điểm " + ori(bad) + ". Chưa có quy tắc cho trường hợp này, hãy sửa DXF.");
++                     for (int ib = 1; ib < contours.Count; ib++)
++                     {
++                         if (ib == ia) continue;
++                         int nin = 0, nout = 0; double[] pin = null;
++                         foreach (var q in smps[ia]) { int r1 = rel(q, contours[ib]); if (r1 > 0) { nin++; if (pin == null) pin = q; } else if (r1 < 0) nout++; }
++                         if (nin > 0 && nout > 0) { if (ia < ib) throw new NCError("Hai lỗ cắt nhau, gần điểm " + ori(pin) + ". Chưa có quy tắc cho trường hợp này, hãy sửa DXF."); }
++                         else if (nin > 0) throw new NCError("Có biên dạng nằm trong một lỗ khác (đảo vật liệu trong lỗ), gần điểm " + ori(pin) + ". Chưa có quy tắc cho trường hợp này, hãy sửa DXF.");
++                     }
++                 }
++             }
++                 if (!cands.Any(cd => cd.Tier < 11))   // khong co phan nho, tam giac, lo nghieng, cung lom: chi con lo chu nhat / da giac song song truc (muc 4.3.4)
++                 {
++                     var lnsH = ccw.Where(x => x.T == 'L').ToList();
++                     if (!(lnsH.Count >= 4 && lnsH.All(x => Math.Abs(x.P[0] - x.Q[0]) < 1e-3 || Math.Abs(x.P[1] - x.Q[1]) < 1e-3) && ccw.Where(x => x.T == 'A').All(x => x.Ccw)))
++                     {
++                         var bh0 = LoopBBox(ccw);
++                         throw new NCError("Lỗ có hình dạng chưa có quy tắc điểm vào, tại khoảng (" + Fmt((bh0.X0 + bh0.X1) / 2 - chShift[0]) + ", " + Fmt((bh0.Y0 + bh0.Y1) / 2 - chShift[1]) + "): " + lnsH.Count + " đoạn thẳng, " + ccw.Count(x => x.T == 'A') + " cung. Hãy báo để thêm quy tắc.");
++                     }
++                 }
+```
