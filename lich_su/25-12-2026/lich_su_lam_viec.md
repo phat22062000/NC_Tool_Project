@@ -42,3 +42,6 @@ Bạn yêu cầu đảm bảo tọa độ mọi đối tượng DXF khớp với
 - Sai số 0.03 mm = nối đầu mút 0.02 mm + làm tròn 3 số lẻ.
 
 Kiểm tra: Vi_Du_1..43 vẫn 42/43 khớp, không ví dụ nào bị báo lỗi, thời gian tăng khoảng 1 giây trên 43 file. Thử cố ý làm sai NC trên 3 ví dụ: dời một điểm 0.5 mm và xóa nguyên một khối cắt đều bị bắt (nêu đúng đối tượng và tọa độ thiếu); dời 0.02 mm thì cho qua vì nằm trong sai số. Giới hạn: đối chiếu với DXF đã đọc, không so lại từng thực thể gốc, nên lỗi ở bước đọc DXF (OCS, INSERT, spline) không bị bắt ở đây. Chưa build `NC_Tool.exe`.
+
+## Tạo NC_Tool.exe
+Máy làm việc là Linux nên không chạy được `build.ps1` (cần `csc.exe` của Windows). `NC_Tool.exe` được build bằng `mcs` (Mono) với cùng tham số (`-target:winexe`, `-codepage:65001`, icon `src\app.ico`, resource `xlsx_icon.png`, cùng danh sách thư viện). Tham chiếu thư viện giống hệt exe cũ (.NET 4.0). Đã chạy thử qua dòng lệnh `--convert` trên 43 ví dụ: 42/43 khớp (Vi_Du_2 là ca lệch cũ), ca lỗi trả mã thoát 1 kèm thông báo đúng. **Chưa chạy thử giao diện trên Windows.** Bộ cài `SetupToolNC\NC_Tool_Setup.exe` chưa tạo lại (cần IExpress của Windows, chạy `installer\build_installer.ps1`). Nếu exe này có vấn đề, chạy `build.ps1` trên Windows để tạo bản chuẩn từ cùng mã nguồn.
