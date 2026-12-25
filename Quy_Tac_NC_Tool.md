@@ -1,6 +1,6 @@
 # Quy tắc của DXF To NC Conversion Tool
 
-Cập nhật lần cuối: 15-12-2026. File này được cập nhật mỗi khi có quy tắc mới.
+Cập nhật lần cuối: 25-12-2026. File này được cập nhật mỗi khi có quy tắc mới.
 
 ## 1. Đầu vào DXF: đọc và phân loại
 
@@ -75,6 +75,7 @@ Trong cùng một nhóm, các đối tượng khác nhau được cắt theo th�
 2. Đường tròn đỏ: đục tại góc 225° (góc dưới trái), cắt `G02` một vòng ngay sau `M98P9017`, không có dòng `G01G41`. (Mẫu 26-064456T có dòng `G01G41` do nhầm, bạn đã xác nhận đúng là không có.)
 3. Đường hở: đục tại đầu chạm biên ngoài, kéo dài 3 mm **ngược chiều đoạn đầu của đường kegaki** (không theo pháp tuyến của biên; ca 26-062203 chạm cạnh vát, đoạn đầu nằm ngang nên đục tại (−2, 4)). Nếu kegaki vuông góc biên thì hai cách cho cùng kết quả. Đầu nằm trên cung bo góc của biên ngoài (cách cung dưới 0.001 mm) cũng tính là chạm biên (ca 26-063986: kegaki bắt đầu tại (0.268, 1) trên cung R2, đục tại (−2.732, 1)). Nếu không đầu nào chạm biên thì đục tại đầu gần gốc nhất. Dẫn vào bằng `G01` thường, không `G41`.
    - **Cả hai đầu chạm biên (từ 28-11-2026, ca 26-069514):** đục ở đầu nằm trên **cạnh bao ngoài cùng của phôi** (x nhỏ nhất, x lớn nhất, y nhỏ nhất hoặc y lớn nhất), để đoạn kéo dài 3 mm đi ra hẳn ngoài phôi chứ không rơi vào rãnh khía. Ca 26-069514: kegaki từ (98, 16.75) trên cạnh trong của rãnh khía tới (98, 25) trên cạnh trên, đục tại (98, 28) rồi cắt xuống. Nếu cả hai đầu cùng nằm hoặc cùng không nằm trên cạnh bao thì chọn đầu có điểm đục gần gốc nhất.
+   - **Kegaki tiếp tuyến với biên: không kéo dài (từ 25-12-2026, ca 26-079864):** nếu điểm kéo dài 3 mm nằm trên hoặc trong biên ngoài (cách biên ≤ 0.01 mm) thì không kéo dài, đục ngay tại đầu chạm biên và dòng đầu tiên sau `M98P9017` là đoạn kegaki đầu tiên (không có `G01` dẫn vào). Ca 26-079864: hai kegaki chữ U (cung R6.4 + đoạn thẳng) có hai đầu nằm trên cạnh x = 0 và x = 100, cung đầu tiếp tuyến với cạnh nên đoạn kéo dài sẽ chạy dọc chính cạnh biên (0, 34.4); mẫu T đục tại (0, 31.4) và (0, 68.6), cắt luôn cung. Cả hai đầu cùng nằm trên cạnh bao nên vẫn chọn đầu gần gốc (đầu trái). Các ca có điểm kéo dài nằm ngoài phôi (26-062203, 26-063986, 26-069514) không đổi.
 4. **Mọi kegaki, gồm đường thẳng, cung, vòng kín và đường tròn (từ 22-10-2026):** sau khi bật tia đánh dấu (`M98P9017`) không dùng bù dao `G41`. Dòng đầu tiên sau `M98P9017` là `G01` hoặc `G02` thường. Đã sửa `Vi_Du_1.nc` (1 khối) và `Vi_Du_2.nc` (3 khối).
 
 ### 4.2 Khe cắt (xanh lá)
@@ -93,6 +94,7 @@ Trong cùng một nhóm, các đối tượng khác nhau được cắt theo th�
 7. **Lỗ tròn:** điểm vào thử lần lượt bên trái, bên phải, phía dưới, phía trên và lấy vị trí đầu tiên cách biên dạng khác (biên ngoài và lỗ khác) **từ 3 mm trở lên** (từ 14-11-2026 tính cả đúng 3 mm; ca 26-067249: lỗ cách mép đúng 3 mm vẫn vào bên trái). Mọi lỗ tròn đều áp dụng, kể cả lỗ nhỏ không có joint. Nếu cả bốn vị trí đều ≤ 3 mm thì vào bên trái (lỗ có joint thì chọn vị trí xa nhất). Ca 26-063378: lỗ φ6 tâm (5, 11) cách mép trái 2 mm nên vào bên phải tại (8, 11), piercing tại tâm.
 9. Lỗ cắt ngược chiều kim đồng hồ, `G01G41` tới điểm vào. Lỗ tròn cắt `G03`.
 10. **Lỗ có cung lõm (từ 05-12-2026, ca 26-073707):** lỗ không có phần nhô, không phải tam giác hay lỗ nghiêng, mà có cung lõm R > 5 (cung ôm quanh phần vật liệu, cắt `G02` trong lỗ; ví dụ lỗ hình quạt vành khăn). Vào giữa cạnh thẳng dài nhất. Nhiều cạnh dài bằng nhau (sai số 0.01 mm) thì lấy cạnh đứng **ngay trước cung lõm** theo chiều cắt ngược chiều kim đồng hồ, bỏ qua các cung bo góc lồi nhỏ hơn cung lõm. Ca 26-073707: 4 lỗ quạt đối xứng, lỗ trên-phải vào cạnh trái, trên-trái vào cạnh đáy, dưới-trái vào cạnh phải, dưới-phải vào cạnh trên. Quy tắc này đứng trước quy tắc theo trục (4.3.4). Rút ra từ 4 lỗ đối xứng của một ca, nên cần kiểm tra thêm khi gặp lỗ có cung lõm khác.
+11. **Lỗ không joint có phần nhô: đầu ưu tiên sát biên thì đổi đầu (từ 25-12-2026, ca 26-077091):** với lỗ không có joint và có phần nhô (ví dụ rãnh đứng tâm-tâm 6 mm), nếu điểm vào ưu tiên (mục 4.3.2) cách biên dạng khác dưới 3 mm thì chuyển sang phần nhô cùng bán kính còn lại, miễn là đủ 3 mm trở lên. Không có vị trí nào đủ 3 mm thì giữ thứ tự ưu tiên. Có cảnh báo khi đổi. Ca 26-077091 (SS dày 1.6, biên cao 40): hai rãnh đứng c-c 6 mm tại x = 35.36. Rãnh dưới vào đầu trên (35.36, 13.25) như thường. Rãnh trên có đỉnh cung y = 37.25 cách biên y = 40 chỉ 2.75 mm nên vào đầu dưới (35.36, 26.75), đục tại tâm cung (35.36, 29). Thứ tự cắt không cần quy tắc mới: sau khi đổi đầu, hai rãnh cách vị trí hiện tại bằng nhau (33.347 mm) nên mục 3.5 chọn rãnh có Y nhỏ hơn trước. Lỗ có joint đã có cơ chế riêng ở mục 5.3. Chỉ rút ra từ một ca, giả thuyết khác (vào đầu hướng về tâm phôi) cho cùng kết quả.
 
 ### 4.4 Biên ngoài (cắt chiều kim đồng hồ, bù `G41`)
 Piercing ngoài nằm ngoài biên, cách đúng bằng piercing ngoài, dẫn vào vuông góc với biên.
@@ -128,6 +130,7 @@ Piercing ngoài nằm ngoài biên, cách đúng bằng piercing ngoài, dẫn v
    - Lỗ dài (hai nửa tròn và hai cạnh thẳng): tâm đến tâm ≥ 10.
    - Lỗ dài cong (hai đầu bo tròn cùng bán kính, hai cạnh là cung; ca 26-063771): chiều dài trục ≥ 10, tính bằng trung bình độ dài hai cạnh. Với lỗ dài thẳng chiều dài trục chính là tâm đến tâm.
    - Lỗ chỉ gồm cung, không có cạnh thẳng, không phải lỗ dài (ví dụ lỗ "ổ khóa": vòng R8 giao vòng R3.5; ca 26-076146, từ 15-12-2026): xử lý như lỗ dài, khoảng cách **tâm đến tâm xa nhất giữa các cung ≥ 10** mới có joint. Ca 26-076146: tâm (162.5, 12.5) và (169.5, 12.5) cách nhau 7 mm nên không có joint, lỗ chữ nhật cùng file vẫn có joint 0.7 (không phải quy tắc khách 824).
+   - **Lỗ ổ khóa có cạnh thẳng (từ 25-12-2026, ca 26-077403):** lỗ gồm đúng hai nhóm cung lồi (mỗi nhóm cùng tâm, cùng bán kính) nối bằng hai cạnh thẳng, bán kính hai đầu khác nhau (nếu bằng nhau và đều khoảng 180° thì là lỗ dài ở trên): xử lý như lỗ dài, **tâm đến tâm của hai nhóm cung ≥ 10** mới có joint. Ca 26-077403 (AL dày 3): 8 lỗ gồm cung R3 (180°), hai cạnh thẳng 3.5 mm và cung R5 (286°), tâm cách nhau 7.5 mm nên không có joint, dù khung bao 15.5 mm vượt ngưỡng 15 của lỗ hình khác (tool trước cho joint 0.7). Điểm vào (đỉnh cung R3 bên trái, đục tại tâm cung) không đổi. Thứ tự cắt 8 lỗ là hệ quả: không joint thì điểm kết thúc lỗ đúng tại điểm vào, hai lỗ cách đều (13, 13) và (13, 583) cách bằng nhau nên mục 3.5 chọn Y nhỏ trước. Lỗ chữ nhật 45 × 61 cùng file vẫn có joint 0.7.
    - Lỗ vuông hoặc lỗ hình khác: cạnh lớn nhất ≥ 15. Lỗ nghiêng (mục 4.3.6) đo kích thước theo hướng cạnh của lỗ, không theo Ox/Oy (từ 05-12-2026, ca 26-074232: hình thoi có khung bao theo trục 18.5 mm nhưng cạnh thật khoảng 14.1 mm nên không có joint).
 2. Độ rộng joint lỗ theo bảng mục 2. Với SS bằng 0 nhưng vẫn áp dụng quy tắc vị trí.
 3. **Thứ tự ưu tiên vị trí joint (cao xuống thấp):**
@@ -224,6 +227,8 @@ NC của phần mềm khớp từng dòng với các ví dụ sau (trừ dòng t
 | Vi_Du_38 (26-076146) | AL dày 2, lỗ ổ khóa tâm-tâm 7 mm không joint (5.1) |
 | Vi_Du_39 (26-076739) | SS dày 6, lỗ nghiêng vào cạnh 6 mm, đục cách 3 mm (4.3.8) |
 | Vi_Du_40 (26-076799) | SS dày 6, lỗ 7 cạnh bỏ cạnh 4 mm, vào cạnh 6 mm thấp hơn (4.3.6) |
+| Vi_Du_41 (26-077091) | SS dày 1.6, rãnh đứng sát biên trên vào đầu dưới (4.3.11), cắt rãnh thấp trước (3.5) |
+| Vi_Du_42 (26-077403) | AL dày 3, 8 lỗ ổ khóa có cạnh thẳng tâm-tâm 7.5 mm không joint (5.1), lỗ chữ nhật vẫn có joint 0.7 |
 | NC_Tool_Fix: 26-062754 | Thông số CU (6, 0.7), lỗ chữ nhật xoay 45° vào giữa cạnh từ đỉnh thấp nhất (mục 4.3.6) |
 | NC_Tool_Fix: 26-062203 | SS dày 6, kegaki hở chạm cạnh vát, kéo dài theo hướng đường (mục 4.1.3) |
 
@@ -233,6 +238,7 @@ NC của phần mềm khớp từng dòng với các ví dụ sau (trừ dòng t
 2. Đồng (CU) không phân biệt độ dày, kể cả từ 19 mm trở lên (không đục cong).
 3. Bo R tự động: phần mềm chỉ kiểm tra góc nhọn với SS dày từ 19, không tự bo.
 4. Lỗ nhỏ hơn ngưỡng ở mục 5 không có joint (theo quy tắc), nhưng vẫn theo quy tắc điểm vào ở mục 4.3.
+5. **Thứ tự hai kegaki ở ca 26-079864 chưa có quy tắc:** mẫu T cắt kegaki trên (y = 75) trước, kegaki dưới (y = 25) sau, trong khi quy tắc gần nhất (mục 3) cho kegaki dưới trước (31.4 so với 68.6 mm từ gốc). Thứ tự của T không tối ưu (chạy không 282.9 mm so với 245.7 mm), "Y lớn trước" bị Vi_Du_13 và Vi_Du_28 loại. Tool vẫn xuất kegaki dưới trước, nên NC của ca này chỉ lệch T ở thứ tự hai khối kegaki (điểm đục và đường cắt đã khớp), vì vậy chưa thêm thành ví dụ đối chiếu. Cần thêm ca hoặc xác nhận mẫu T.
 ## Lịch sử cập nhật
 
 | Ngày | Nội dung |
@@ -258,3 +264,4 @@ NC của phần mềm khớp từng dòng với các ví dụ sau (trừ dòng t
 | 05-12-2026 | Đối tượng lạ (màu khác by layer/xanh lá/đỏ, POINT đỏ, loại đối tượng chưa có quy tắc, INSERT thiếu khối) báo lỗi thay vì bỏ qua (mục 1.10), theo ca 26-074047 có 1 LINE màu vàng |
 | 05-12-2026 | Theo 3 ca Fix_Update: lỗ nghiêng nhận bo góc R ≤ 5, bằng nhau thì trái nhất (4.3.6) và đo kích thước theo hướng cạnh khi xét joint (5.1); lỗ có cung lõm vào cạnh thẳng dài nhất, bằng nhau thì cạnh ngay trước cung lõm (4.3.10); phôi dạng bánh răng dùng quy tắc 225° (4.4.6); lỗ cách bằng nhau thì cắt lỗ thấp trước (3.5). Thêm Vi_Du_30..32 |
 | 15-12-2026 | Theo 8 ca Fix_Update: khe cắt đục ở đầu trong lỗ (4.2.1) và đục lùi 3 mm khi chạm biên (4.2.2); khoảng đục theo nửa chiều dài cạnh vào (4.3.8); lỗ nghiêng chỉ xét cạnh ≥ piercing lỗ (4.3.6); lỗ chỉ gồm cung xét theo tâm-tâm ≥ 10 (5.1); dung sai diện tích thêm điều kiện dưới 5 mm² (3.5). Thêm Vi_Du_33..40 |
+| 25-12-2026 | Theo 3 ca Fix_Update: lỗ không joint có phần nhô sát biên < 3 mm đổi sang đầu còn lại (4.3.11); lỗ ổ khóa có cạnh thẳng xét tâm-tâm ≥ 10 mới có joint (5.1); kegaki tiếp tuyến với biên không kéo dài 3 mm (4.1.3). Thứ tự hai kegaki ca 26-079864 chưa có quy tắc (mục 10.5). Thêm Vi_Du_41, 42 |
