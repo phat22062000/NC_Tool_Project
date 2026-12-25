@@ -167,3 +167,72 @@
 +                     }
 +                 }
 ```
+
+
+## 04:58 - bien dich thanh cong (mcs/mono; NC_Tool.exe chua build lai)
+```diff
+--- Core.cs
++         // Doi tuong chong len nhau (khong co quy tac): doan thang cung duong, cung tren cung duong tron, vong tron trung, diem trung.
++         // Dung sai 0.01 mm; cham nhau o mot diem (dau noi dau) khong tinh. Toa do theo DXF goc.
++         static string ColVN(string c) { return c == "red" ? "đỏ" : c == "green" ? "xanh lá" : "by layer"; }
++         static List<string> FindOverlaps(Prims P)
++         {
++             const double tol = 0.01;
++             var res = new List<string>();
++             Func<double[], string> at = q => "(" + Fmt(q[0]) + ", " + Fmt(q[1]) + ")";
++             // doan thang: quet theo x
++             var ls = P.Segs.Where(g => g.T == 'L' && Dist(g.P, g.Q) > tol).ToList();
++             var ord = ls.OrderBy(g => Math.Min(g.P[0], g.Q[0])).ToList();
++             for (int i = 0; i < ord.Count; i++)
++             {
++                 Seg a = ord[i]; double la = Dist(a.P, a.Q), ux = (a.Q[0] - a.P[0]) / la, uy = (a.Q[1] - a.P[1]) / la, amax = Math.Max(a.P[0], a.Q[0]);
++                 for (int j = i + 1; j < ord.Count; j++)
++                 {
++                     Seg b = ord[j];
++                     if (Math.Min(b.P[0], b.Q[0]) > amax + tol) break;
++                     double d1 = ux * (b.P[1] - a.P[1]) - uy * (b.P[0] - a.P[0]), d2 = ux * (b.Q[1] - a.P[1]) - uy * (b.Q[0] - a.P[0]);
++                     if (Math.Abs(d1) > tol || Math.Abs(d2) > tol) continue;
++                     double t1 = ux * (b.P[0] - a.P[0]) + uy * (b.P[1] - a.P[1]), t2 = ux * (b.Q[0] - a.P[0]) + uy * (b.Q[1] - a.P[1]);
++                     double lo = Math.Max(0, Math.Min(t1, t2)), hi = Math.Min(la, Math.Max(t1, t2));
++                     if (hi - lo > tol) res.Add("LINE (" + ColVN(a.Col) + ") chồng LINE (" + ColVN(b.Col) + ") dài " + Fmt(hi - lo) + " mm, gần " + at(Pt(a.P[0] + ux * (lo + hi) / 2, a.P[1] + uy * (lo + hi) / 2)));
++                 }
++             }
++             // cung va vong tron: khoang goc [lo, lo + sw] tren cung mot duong tron
++             var arcs = new List<double[]>(); var info = new List<string>();   // cx, cy, r, lo, sw
++             foreach (var g in P.Segs.Where(g => g.T == 'A'))
++             {
++                 double a0 = Math.Atan2(g.P[1] - g.C[1], g.P[0] - g.C[0]);
++                 arcs.Add(new[] { g.C[0], g.C[1], g.R, g.Ccw ? a0 : a0 - g.Sweep, g.Sweep }); info.Add("ARC (" + ColVN(g.Col) + ")");
++             }
++             foreach (var c in P.Circles) { arcs.Add(new[] { c.Cx, c.Cy, c.R, 0, TAU }); info.Add("CIRCLE (" + ColVN(c.Col) + ")"); }
++             for (int i = 0; i < arcs.Count; i++)
++                 for (int j = i + 1; j < arcs.Count; j++)
++                 {
++                     double[] u = arcs[i], v = arcs[j];
++                     if (Math.Abs(u[0] - v[0]) > tol || Math.Abs(u[1] - v[1]) > tol || Math.Abs(u[2] - v[2]) > tol) continue;
++                     double best = 0, bmid = 0;
++                     for (int k = -1; k <= 1; k++)
++                     {
++                         double lo = Math.Max(u[3], v[3] + k * TAU), hi = Math.Min(u[3] + u[4], v[3] + k * TAU + v[4]);
++                         if (hi - lo > best) { best = hi - lo; bmid = (hi + lo) / 2; }
++                     }
++                     if (best * u[2] > tol) res.Add(info[i] + " chồng " + info[j] + " dài " + Fmt(best * u[2]) + " mm, gần " + at(Pt(u[0] + u[2] * Math.Cos(bmid), u[1] + u[2] * Math.Sin(bmid))));
++                 }
++             // diem trung (tru diem J / LJ, theo quy tac 4.5.5 co the trung nhau)
++             var mk = new List<double[]>(P.Js); mk.AddRange(P.Marks.Values);
++             var pts = P.Points.Where(q => !mk.Any(m => Dist(m, Pt(q.X, q.Y)) < 1e-3)).ToList();
++             for (int i = 0; i < pts.Count; i++)
++                 for (int j = i + 1; j < pts.Count; j++)
++                     if (Dist(Pt(pts[i].X, pts[i].Y), Pt(pts[j].X, pts[j].Y)) < tol) res.Add("POINT (" + ColVN(pts[i].Col) + ") trùng POINT (" + ColVN(pts[j].Col) + ") tại " + at(Pt(pts[i].X, pts[i].Y)));
++             return res;
++         }
++ 
++             {   // doi tuong chong len nhau: bao loi, khong tao NC (muc 1.11)
++                 var ovl = FindOverlaps(prims0);
++                 if (ovl.Count > 0) throw new NCError("Có " + ovl.Count + " chỗ đối tượng chồng lên nhau: " + string.Join("; ", ovl.Take(5)) + (ovl.Count > 5 ? "; ..." : "") + ". Hãy xóa đối tượng thừa trong DXF.");
++             }
+-             if (Math.Abs(chShift[0]) > 1e-2 || Math.Abs(chShift[1]) > 1e-2)
+-                 warnings.Add("Đã dời gốc tọa độ (" + Fmt(chShift[0]) + ", " + Fmt(chShift[1]) + ") để phôi nằm sát Ox/Oy");
++             if (Math.Abs(chShift[0]) > 1e-2 || Math.Abs(chShift[1]) > 1e-2)   // hinh khong dat tai goc toa do: bao loi, khong tu doi goc (muc 1.11)
++                 throw new NCError("Hình không đặt tại gốc tọa độ: góc dưới trái của phôi đang ở (" + Fmt(-chShift[0]) + ", " + Fmt(-chShift[1]) + "), cần ở (0, 0). Hãy dời hình về gốc trong DXF.");
+```

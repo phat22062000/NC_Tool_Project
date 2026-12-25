@@ -26,3 +26,10 @@ Kiểm tra: biên dịch toàn bộ `src` bằng `mcs` (có cả giao diện); V
 - **Giữ nguyên:** những nhánh đã có quy tắc hoặc chưa phân biệt được với trường hợp hợp lệ, liệt kê ở mục 10.5.
 
 Kiểm tra: Vi_Du_1..43 vẫn 42/43 khớp, Vi_Du_2 giống bản cũ; bảy DXF thử tay (lỗ chữ nhật + tròn hợp lệ chạy; lục giác, lỗ ngoài biên, lỗ cắt biên, lỗ trong lỗ, tròn trong lỗ, hai tròn cắt nhau báo lỗi đúng). Thời gian chạy 43 ví dụ không đổi đáng kể (khoảng 11 giây gồm cả khởi động mono). Chưa build `NC_Tool.exe`.
+
+## Thêm hai nhóm báo lỗi: đối tượng chồng nhau, hình không ở gốc (mục 1.11)
+- **Chồng nhau:** `FindOverlaps` chạy đầu `Generate` trên DXF gốc. LINE cùng đường (quét theo x), ARC/CIRCLE cùng tâm và bán kính (so khoảng góc), POINT trùng (bỏ POINT trùng J/LJ). Dung sai 0.01 mm, chạm một điểm không tính. Gồm cả khác màu.
+- **Gốc tọa độ:** chỗ cảnh báo "Đã dời gốc tọa độ" đổi thành lỗi khi lệch > 0.01 mm. Đã đo trước: cả 43 ví dụ đều không bị dời nên không ảnh hưởng. Kiểm tra theo đúng cách tính gốc của từng nhánh (biên ngoài, đường dẫn vẽ sẵn, bao điểm điều khiển spline).
+- Mục 4.4.4 và 4.4.8 sửa lại câu "tự dời về gốc"; bỏ "dời gốc" khỏi danh sách cảnh báo còn giữ.
+
+Kiểm tra: Vi_Du_1..43 vẫn 42/43 khớp, Vi_Du_2 giống bản cũ, không ví dụ nào báo lỗi mới. Chín DXF thử tay: hợp lệ chạy; LINE trùng hoàn toàn, LINE chồng một phần, CIRCLE trùng, ARC chồng, POINT trùng, kegaki đỏ đè lên biên, hình đặt tại (100, 50) đều báo lỗi đúng; hai cung nửa vòng chạm nhau không báo chồng. Chưa build `NC_Tool.exe`.
