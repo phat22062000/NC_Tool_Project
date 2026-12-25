@@ -45,3 +45,6 @@ Kiểm tra: Vi_Du_1..43 vẫn 42/43 khớp, không ví dụ nào bị báo lỗi
 
 ## Tạo NC_Tool.exe
 Máy làm việc là Linux nên không chạy được `build.ps1` (cần `csc.exe` của Windows). `NC_Tool.exe` được build bằng `mcs` (Mono) với cùng tham số (`-target:winexe`, `-codepage:65001`, icon `src\app.ico`, resource `xlsx_icon.png`, cùng danh sách thư viện). Tham chiếu thư viện giống hệt exe cũ (.NET 4.0). Đã chạy thử qua dòng lệnh `--convert` trên 43 ví dụ: 42/43 khớp (Vi_Du_2 là ca lệch cũ), ca lỗi trả mã thoát 1 kèm thông báo đúng. **Chưa chạy thử giao diện trên Windows.** Bộ cài `SetupToolNC\NC_Tool_Setup.exe` chưa tạo lại (cần IExpress của Windows, chạy `installer\build_installer.ps1`). Nếu exe này có vấn đề, chạy `build.ps1` trên Windows để tạo bản chuẩn từ cùng mã nguồn.
+
+## Kết quả chạy thử exe trên Windows
+`NC_Tool.exe` build bằng `mcs` (Mono) trên Linux không có phản ứng khi bấm đúp trên máy Windows của người dùng. Build lại bằng `build.ps1` (csc) trên máy đó thì chạy được. Nghi vấn: bản mcs thiếu manifest Windows nhúng sẵn, chưa xác nhận. **`NC_Tool.exe` đang nằm trong repo là bản mcs, không dùng làm bản giao.** Muốn có exe chuẩn: chạy `build.ps1` trên Windows. Mcs chỉ dùng để chạy hồi quy qua dòng lệnh. Bộ cài `SetupToolNC\NC_Tool_Setup.exe` trong repo vẫn là bản cũ, tạo lại bằng `installer\build_installer.ps1` sau khi build exe.
