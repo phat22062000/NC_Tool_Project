@@ -78,9 +78,11 @@ namespace NCTool
         }
 
         // ---------- Bang thong so: piercing ngoai, joint ngoai, piercing lo ----------
+        public const double MaxThick = 25;   // do day toi da cho phep (muc 2.3)
         public static void Params(string group, double t, out double pierceOut, out double jointOut, out double pierceHole)
         {
             if (!(t > 0)) throw new NCError("Độ dày không hợp lệ");
+            if (t > MaxThick + 1e-9) throw new NCError("Độ dày " + t.ToString("0.##", Inv) + " mm lớn hơn giới hạn " + MaxThick.ToString("0.##", Inv) + " mm, chưa có quy tắc");   // ap cho moi nguon: Excel, nhap tay, dong lenh
             double[][] rows;   // {tmax, pierceOut, jointOut, pierceHole}
             switch (group.ToUpperInvariant())
             {

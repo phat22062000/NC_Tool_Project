@@ -59,8 +59,6 @@ namespace NCTool
             return null;
         }
 
-        public const double MaxThick = 25;   // do day toi da cho phep trong Excel (muc 2.3); lon hon thi bao loi
-
         static bool ParseThick(string s, out double t)
         {
             t = 0;
@@ -110,9 +108,9 @@ namespace NCTool
                     T.Warnings.Add(m1 + ", mã này không chuyển đổi được"); if (code != "") T.Bad[Norm(code)] = "Excel " + m1;
                     continue;
                 }
-                if (t > MaxThick + 1e-9)
+                if (t > Core.MaxThick + 1e-9)
                 {
-                    string m2 = "Dòng " + (r + 1) + " (" + code + "): độ dày " + t.ToString("0.##", CultureInfo.InvariantCulture) + " mm lớn hơn giới hạn " + MaxThick.ToString("0.##", CultureInfo.InvariantCulture) + " mm";
+                    string m2 = "Dòng " + (r + 1) + " (" + code + "): độ dày " + t.ToString("0.##", CultureInfo.InvariantCulture) + " mm lớn hơn giới hạn " + Core.MaxThick.ToString("0.##", CultureInfo.InvariantCulture) + " mm";
                     T.Warnings.Add(m2 + ", mã này không chuyển đổi được"); if (code != "") T.Bad[Norm(code)] = "Excel " + m2;
                     continue;
                 }
