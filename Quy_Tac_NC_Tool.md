@@ -1,6 +1,6 @@
 # Quy tắc của DXF To NC Conversion Tool
 
-Cập nhật lần cuối: 25-12-2026. File này được cập nhật mỗi khi có quy tắc mới.
+Cập nhật lần cuối: 26-12-2026. File này được cập nhật mỗi khi có quy tắc mới.
 
 ## 1. Đầu vào DXF: đọc và phân loại
 
@@ -38,7 +38,7 @@ Cập nhật lần cuối: 25-12-2026. File này được cập nhật mỗi khi
     - **Quan hệ hình học giữa các biên dạng chưa có quy tắc:** lỗ hoặc vòng kín nằm ngoài hoặc cắt biên ngoài; lỗ nằm trong một lỗ khác (đảo vật liệu); hai lỗ cắt nhau. Báo lỗi kèm tọa độ trong DXF gốc, trước đây vẫn cắt như lỗ thường. Điểm nằm trong 0.01 mm của biên dạng kia coi là chạm, không tính. Cả 43 ví dụ đối chiếu không có trường hợp nào.
     - **Đối tượng chồng lên nhau (từ 25-12-2026):** hai LINE cùng nằm trên một đường thẳng và trùm nhau dài hơn 0.01 mm (kể cả trùng hoàn toàn, khác màu như kegaki đè lên biên); hai ARC hoặc ARC với CIRCLE cùng tâm, cùng bán kính (sai số 0.01 mm) và trùm góc dài hơn 0.01 mm; hai CIRCLE trùng; hai POINT trùng nhau (không tính POINT trùng điểm J hoặc LJ, mục 4.5.5). Hai đối tượng chỉ chạm nhau tại một điểm (nối đầu mút) không tính. Báo lỗi nêu loại, màu, độ dài chồng và tọa độ trong DXF gốc (tối đa 5 chỗ). Trước đây tool vẫn cắt hai lần, kegaki hoặc lỗ bị lặp.
     - **Hình không đặt tại gốc tọa độ (từ 25-12-2026):** góc dưới trái của biên ngoài (không tính đường dẫn vào vẽ sẵn của dày ≥ 19, mục 6.3; ca spline theo mục 4.4.8) phải nằm tại (0, 0), sai số 0.01 mm. Lệch hơn thì báo lỗi nêu tọa độ góc hiện tại, trước đây tool tự dời gốc và chỉ cảnh báo. Cả 43 ví dụ đối chiếu đã nằm sẵn tại gốc.
-    - **Dòng Excel sai:** độ dày hoặc vật liệu không hợp lệ (mục 2.3), hoặc một mã lặp nhiều dòng với vật liệu, độ dày hoặc khách hàng khác nhau. Mã đó báo lỗi khi chuyển đổi; trước đây bỏ dòng sai (hoặc lấy dòng đầu) rồi dùng vật liệu và độ dày nhập tay mà không chặn. Mã lặp có cùng thông số vẫn chỉ cảnh báo. Bạn chỉnh tay vật liệu hoặc độ dày của file đó trên giao diện thì vẫn chuyển được.
+    - **Dòng Excel sai:** độ dày hoặc vật liệu không hợp lệ, độ dày lớn hơn 25 mm (mục 2.3), hoặc một mã lặp nhiều dòng với vật liệu, độ dày hoặc khách hàng khác nhau. Mã đó báo lỗi khi chuyển đổi; trước đây bỏ dòng sai (hoặc lấy dòng đầu) rồi dùng vật liệu và độ dày nhập tay mà không chặn. Mã lặp có cùng thông số vẫn chỉ cảnh báo. Bạn chỉnh tay vật liệu hoặc độ dày của file đó trên giao diện thì vẫn chuyển được.
 12. **Đối chiếu tọa độ NC với DXF (từ 25-12-2026):** sau khi tạo NC, tool đọc lại chính NC đó (G00, G01, G02, G03, `M98P`) và đối chiếu với DXF. Sai số cho phép 0.03 mm (dung sai nối đầu mút 0.02 mm cộng làm tròn 3 số lẻ). Sai một chỗ là báo lỗi, không tạo NC. Nội dung đối chiếu:
     - **DXF sang NC:** mọi LINE, ARC, CIRCLE (mọi màu, trừ nét đứt đã bỏ qua) phải có đường cắt NC nằm đúng trên nó. Ngoại lệ: khe joint ở cuối mỗi đường cắt (điểm thiếu cách điểm kết thúc đường cắt không quá độ rộng joint lớn nhất của vật liệu) và đoạn ngắn hơn 0.02 mm.
     - **POINT:** mỗi POINT phải có điểm đục trùng tọa độ (`M98P9016` cho POINT by layer, `M98P9010` cho POINT xanh lá), trừ POINT trùng điểm J hoặc LJ (mục 4.5.5).
@@ -65,6 +65,7 @@ Cập nhật lần cuối: 25-12-2026. File này được cập nhật mỗi khi
 1. Thông số lấy từ file Excel theo mã DXF (tên file). Tên vật liệu tự nhận nhóm: SS (SS400, SPHC, SPCC, SPHCP…), SUS (SUS, inox, 2B, HL, 304…), AL (A5052, **A1050, ＡＬその他**, nhôm…), CU (đồng và đồng thau: 銅, 黄銅, **真鍮**, シンチュウ, BRASS, COPPER, C1100, C2801, C2600, C2680, C3604). Đồng thau dùng đúng thông số của CU trong bảng trên (piercing ngoài 6, joint ngoài 0.7, piercing lỗ 6, joint lỗ 0.7, mọi độ dày). Trên giao diện, mục "CU – Đồng / Đồng thau" áp dụng cho cả hai. Chữ toàn góc (ＡＬ, ＳＵＳ…) được đổi sang chữ thường trước khi nhận dạng. Chữ `その他` đứng một mình không nhận dạng được.
 2. Mã không có trong Excel dùng vật liệu và độ dày ở hai ô nhập tay, ghi "Nhập Tay". Mỗi file có thông số riêng. Đổi hai ô chỉ áp dụng cho file đang chọn.
 3. Độ dày không hợp lệ hoặc nhóm không hợp lệ: báo lỗi (kể cả dòng Excel sai: báo lỗi khi chuyển mã đó, từ 25-12-2026, mục 1.11).
+   - **Độ dày trong Excel lớn hơn 25 mm: báo lỗi (từ 26-12-2026).** Bảng thông số trên chỉ có quy tắc đến 25 mm, dày hơn thì chưa có quy tắc nên không tạo NC. Đúng 25 mm vẫn hợp lệ. Mã đó báo lỗi khi chuyển đổi, nêu số dòng, mã và độ dày (ví dụ "Excel Dòng 4 (26-000001): độ dày 30 mm lớn hơn giới hạn 25 mm"), các mã khác trong Excel vẫn chuyển bình thường. Giới hạn này chỉ áp cho độ dày đọc từ Excel; độ dày nhập tay trên giao diện chưa bị chặn.
 4. "Joint lỗ 0" của SS nghĩa là đường cắt khép kín nhưng vẫn áp dụng quy tắc vị trí joint (mục 5).
 5. **Khách hàng đặc biệt (từ 14-11-2026):** tool đọc cột khách hàng của file Excel (tiêu đề `得意先`, `客先`, `顧客`, `Khách hàng` hoặc `Customer`; ở mẫu CAD依頼書 cột G là mã số, cột H là tên). Mỗi khách có thể có quy tắc riêng, áp dụng cho mọi vật liệu và độ dày:
    - **Khách 824 (武野工業): không tạo joint cho lỗ bên trong**, kể cả SUS, AL và CU. Độ rộng joint lỗ bằng 0, đường cắt lỗ khép kín như SS; vị trí điểm vào và thứ tự thử vị trí (mục 5) giữ nguyên. Joint của biên ngoài không đổi. Có cảnh báo "Khách hàng 824: không tạo joint cho lỗ bên trong".
@@ -284,3 +285,4 @@ NC của phần mềm khớp từng dòng với các ví dụ sau (trừ dòng t
 | 25-12-2026 | Rà nhánh dự phòng: lỗ có hình dạng chưa có quy tắc điểm vào, lỗ ngoài hoặc cắt biên ngoài, lỗ trong lỗ, hai lỗ cắt nhau báo lỗi thay vì vẫn tạo NC (mục 1.11, 10.5) |
 | 25-12-2026 | Thêm hai nhóm báo lỗi: đối tượng chồng lên nhau (LINE, ARC, CIRCLE, POINT trùng) và hình không đặt tại gốc tọa độ (không còn tự dời gốc, sai số 0.01 mm), mục 1.11, 4.4.4 |
 | 25-12-2026 | Đối chiếu tọa độ NC với DXF sau khi tạo (mục 1.12): thiếu đối tượng, lệch quá 0.03 mm, thừa đường cắt hoặc thiếu điểm đục thì báo lỗi, không tạo NC |
+| 26-12-2026 | Độ dày trong Excel lớn hơn 25 mm thì báo lỗi, không tạo NC (mục 1.11, 2.3) |
